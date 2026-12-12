@@ -268,9 +268,9 @@ def page(lang):
 {talk(lang, u["end_say"])}</div></section>
 <section class="sec" id="sources"><div class="in"><h2>{E(u["sources_h"])}</h2><ul class="src">{src}</ul><p class="note">{E(u["sources_note"])}</p></div></section>
 </main>'''
-    tail = f'''<footer class="bot"><div class="in">{E(u["foot"])} · <a href="https://github.com/NaNoBotCo/bag-knots">GitHub</a> · <a href="{root}rive/LICENSE-rive.txt">Rive, MIT</a> · <a href="https://motdang.net/">motdang.net</a> · <a href="https://hongdam.net/">hongdam.net</a></div></footer>
+    tail = f'''<footer class="bot"><div class="in">{E(u["foot"])} · <a href="https://github.com/NaNoBotCo/bag-knots">GitHub</a> · <a href="https://motdang.net/">motdang.net</a> · <a href="https://hongdam.net/">hongdam.net</a></div></footer>
 <script>window.KNOTS={data};window.KNOTS_UI={ui};window.KNOTS_ROOT="{root}";</script>
-<script src="{root}app.js"></script><script src="{root}top.js"></script><script src="{root}hands.js"></script>
+<script src="{root}app.js"></script><script src="{root}top.js"></script><script src="{root}motion.js"></script><script src="{root}hands.js"></script>
 </body></html>
 '''
     return (head + main + tail).replace("{root}", root)

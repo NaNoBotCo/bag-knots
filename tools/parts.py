@@ -1,18 +1,19 @@
 # -*- coding: utf-8 -*-
-"""hero_rive.py: the opening scene as a Rive artboard.
-    python3 tools/hero_rive.py      # writes build/hero-rig.svg and rive/hero.rml
+"""parts.py: the opening scene, split so it can move.
+    python3 tools/parts.py      # writes docs/img/scene.json   (needs rsvg-convert, magick)
 
-Same art as tools/art.py, split so it can move: every part that moves is a
-named group with its pivot at its own origin, and rive/hero.luau finds the
-groups by name. The big bag, the ribbon, the scissors and the steam are drawn
-by the script, so they are left out here. No clip paths: Rive would leave the
-clip behind when the group moves, so clipped shapes are cut to shape instead.
+Same art as tools/art.py. Every part that moves is a named group with its pivot
+at its own origin; docs/motion.js turns and slides them. The big bag, the
+ribbon, the scissors and the steam are drawn by motion.js, so they are left out
+here. Runs of art that stay still become one picture each.
 """
+import json
 import math
 import os
 import random
 import re
 import subprocess
+import xml.etree.ElementTree as ET
 
 import art
 from art import CREAM, GOLD, P, SAUCES, bag_outline, draw, nan
@@ -165,48 +166,58 @@ def scene():
     return art.svg(W, H, body)
 
 
-HEAD = '''<Artboard defaultStateMachineId="1:7" viewModelId="1:40" styleId="1:5" clip="true" width="1600" height="900" name="Hero" id="1:2">
-        <LayoutComponentStyle name="Artboard Style" id="1:5"/>
-        <LayoutComponent width="1600" height="900" styleId="1:11" name="Front" id="1:10">
-            <LayoutComponentStyle positionTypeValue="absolute" layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="auto" heightUnitsValue="auto" name="Front Style" id="1:11"/>
-            <ScriptedLayout scriptAssetId="1:80" name="Opening" id="1:12"/>
-        </LayoutComponent>
-        <StateMachine name="Opening" id="1:7">
-            <StateMachineLayer name="Layer 1" id="1:8">
-                <AnyState x="200" y="-120"/>
-                <ExitState x="400" y="-120"/>
-                <EntryState/>
-            </StateMachineLayer>
-        </StateMachine>'''
-TAIL = '''
-    <!-- hx, hy: where the scissors are, so the page knows which touches are for them. cut: how many ribbons are cut. -->
-    <ViewModel defaultInstanceId="1:41" name="Hero" id="1:40">
-        <ViewModelPropertyNumber name="hx" id="1:44"/>
-        <ViewModelPropertyNumber name="hy" id="1:45"/>
-        <ViewModelPropertyNumber name="cut" id="1:46"/>
-        <ViewModelInstance exports="true" name="Default" id="1:41">
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:44"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:45"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:46"/>
-        </ViewModelInstance>
-    </ViewModel>
+NS = "{http://www.w3.org/2000/svg}"
+ET.register_namespace("", NS[1:-1])
 
-    <ScriptAsset file="hero.luau" name="hero" id="1:80"/>
-</Rive>
-'''
+
+def box(svg):
+    """Where the ink is: x, y, width, height, with a little room round it."""
+    png = subprocess.run(["rsvg-convert"], input=svg.encode(), capture_output=True, check=True).stdout
+    g = subprocess.run(["magick", "-", "-format", "%@", "info:"], input=png, capture_output=True, check=True).stdout.decode()
+    w, h, x, y = map(int, re.match(r"(\d+)x(\d+)\+(-?\d+)\+(-?\d+)", g).groups())
+    x0, y0 = max(0, x - 2), max(0, y - 2)
+    return [x0, y0, min(W, x + w + 2) - x0, min(H, y + h + 2) - y0]
+
+
+def layers(els, defs, pre="", post="", k=1.0, at=(0, 0)):
+    """The elements in order, as still runs and moving parts. k and at: the group they sit in."""
+    out, run = [], []
+
+    def close():
+        if run:
+            body = pre + "".join(run) + post
+            run.clear()
+            b = box(art.svg(W, H, defs + body))
+            out.append({"b": b, "s": (defs if "url(#" in body else "") + body})
+    for e in els:
+        name = e.get("id")
+        if not name or e.tag != NS + "g":
+            assert not [g for g in e.iter(NS + "g") if g.get("id")], "a named part inside a still one"
+            run.append(ET.tostring(e, encoding="unicode").replace(' xmlns="http://www.w3.org/2000/svg"', ""))
+            continue
+        close()
+        x, y = map(float, re.findall(r"-?[\d.]+", e.get("transform")))
+        o = [round(at[0] + x * k, 1), round(at[1] + y * k, 1)]
+        if name in ("nan", "beer"):   # a person, with parts of their own
+            g = e[0][0]
+            bx, by, bs = map(float, re.findall(r"-?[\d.]+", g.get("transform")))
+            out.append({"n": name, "o": o, "k": 1, "kids": layers(list(g), "", f'<g transform="{g.get("transform")}">', "</g>", bs, (bx, by))})
+        else:
+            run.append(ET.tostring(e, encoding="unicode").replace(' xmlns="http://www.w3.org/2000/svg"', ""))
+            close()
+            out[-1].update(n=name, o=o, k=k)
+    close()
+    return out
 
 
 def main():
-    b = os.path.join(ROOT, "build")
-    os.makedirs(b, exist_ok=True)
-    src, out = os.path.join(b, "hero-rig.svg"), os.path.join(ROOT, "rive", "hero.rml")
-    open(src, "w").write(scene())
-    subprocess.run([os.path.expanduser("~/.rive/bin/rive"), "svg", src, "--out=" + out, "--artboard=Hero", "--force", "--quiet"], check=True)
-    s = open(out).read()
-    s = once(s, re.search(r'<Artboard [^>]*>', s).group(0), HEAD)
-    s = once(s, "</Rive>", TAIL.lstrip("\n"))
+    root = ET.fromstring(scene())
+    defs = ET.tostring(root[0], encoding="unicode").replace(' xmlns="http://www.w3.org/2000/svg"', "")
+    v = layers(list(root)[1:], defs)
+    out = os.path.join(ROOT, "docs", "img", "scene.json")
+    s = json.dumps(v, separators=(",", ":"))
     open(out, "w").write(s)
-    print("rive/hero.rml", len(s))
+    print("docs/img/scene.json", len(s), "pictures", sum(len(p.get("kids", [0])) for p in v))
 
 
 if __name__ == "__main__":
