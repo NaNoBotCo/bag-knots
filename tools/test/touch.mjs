@@ -49,6 +49,23 @@ for (const [n, u, w] of [['en', '', 1280], ['th', 'th/', 1280], ['th-phone', 'th
   ok(`${n}: every step drawn`, c > 90, c); ok(`${n}: no sideways scroll`, await ev('document.documentElement.scrollWidth-innerWidth') <= 0);
   await ev("document.querySelector('#tie-balloon').scrollIntoView()"); await wait(2500); await shot(n + '-bag');
 }
+// find your bag: every picture loads and leads to its tie
+for (const [n, u] of [['en', ''], ['th', 'th/']]) {
+  await phone(); await open(u); await shot(n + '-find-top');
+  const r = await ev("document.querySelector('a.go').getBoundingClientRect().bottom"); ok(`${n}: the button is on the first screen`, r < 844, Math.round(r));
+  await ev("document.querySelector('a.go').click()"); await wait(500); await shot(n + '-find');
+  ok(`${n}: 12 pictures, 12 ties`, await ev("(async()=>{const a=[...document.querySelectorAll('.pick a')];await Promise.all(a.map(x=>x.querySelector('img').decode()));return a.length===12&&a.every(x=>document.querySelector(x.getAttribute('href')+'.tie'))})()"));
+  for (const t of ['tug', 'staple']) { await ev(`document.querySelector('.pick a[href="#tie-${t}"]').click()`); await wait(500); const y = await ev(`document.querySelector('#tie-${t}').getBoundingClientRect().top`); ok(`${n}: ${t} opens at its tie`, y > -5 && y < 130, Math.round(y)); }
+  await shot(n + '-landed');
+}
+// by keyboard alone
+const key = async (k, code, text) => { await send('Input.dispatchKeyEvent', {type: 'keyDown', key: k, code: k, windowsVirtualKeyCode: code, text}); await send('Input.dispatchKeyEvent', {type: 'keyUp', key: k, code: k, windowsVirtualKeyCode: code}); await wait(120); };
+await open('');
+await ev("document.querySelector('#tie-tug .next').focus()"); await key('Enter', 13, '\r'); ok('Enter on Next step', await ev("document.querySelector('#tie-tug .cnt').textContent.startsWith('2')"));
+let hops = 0; while (hops < 12 && !(await ev("document.activeElement.closest('#tie-tug li[data-i]')&&1"))) { await key('Tab', 9); hops++; }
+ok('Tab reaches the steps', hops < 12, hops + ' tabs'); for (let i = 0; i < 2; i++) await key('Tab', 9); await key('Enter', 13, '\r'); await wait(1500);
+ok('Enter on a step goes to it', await ev("document.querySelector('#tie-tug .cnt').textContent.startsWith('3')&&document.activeElement.getAttribute('aria-current')==='step'")); await shot('keyboard');
+ok('every button has a name', await ev("[...document.querySelectorAll('button,a')].every(b=>/[\\p{L}]/u.test(b.getAttribute('aria-label')||b.textContent))"));
 await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]}); await send('Page.navigate', {url}); await wait(2000);
 ok('less motion: still picture and film', await ev("!document.querySelector('.hero-pic.live')&&!document.querySelector('.by-hand')"));
 ok('no errors', !logs.length, logs.join('\n')); console.log(bad ? bad + ' failed' : 'all passed'); ch.kill(); process.exit(bad ? 1 : 0);

@@ -23,11 +23,14 @@ WHO = {"nan": ("NaN", "แนน"), "beer": ("Beer", "เบียร์")}
 
 U = {
     "en": {
-        "title": "Bag Knots", "other_title": "มัดถุง", "lang_this": "EN", "lang_other": "ไทย",
+        "title": "Bag Knots", "search": "Bag Knots: how to open a Thai takeaway bag · มัดถุง", "other_title": "มัดถุง", "lang_this": "EN", "lang_other": "ไทย",
         "desc": "How to get a Thai takeaway bag open by hand, drawn step by step, and how the shop tied it. With NaN and Beer.",
         "kicker": "NaN & Beer · grand opening",
         "lede": "How to get a Thai takeaway bag open by hand, drawn step by step, and how the shop tied it in the first place.",
-        "nav": [("band", "Rubber band"), ("plain", "No band"), ("byhand", "By hand"), ("sauces", "Sauces"), ("sources", "Sources")],
+        "find_h": "Which bag have you got?", "find_p": "Tap the one that looks like yours.", "find_go": "Find your bag",
+        "hot": "Hot soup or curry? Stand the bag in its bowl first, and keep your face back. It puffs out steam when it opens.",
+        "prev": "Step back", "next": "Next step",
+        "nav": [("find", "Find your bag"), ("band", "Rubber band"), ("plain", "No band"), ("byhand", "By hand"), ("sauces", "Sauces"), ("sources", "Sources")],
         "play": "Play", "pause": "Pause", "mine": "Your turn",
         "tries": ["Your turn. Pinch the strand that crosses the others, and pull it out.", "Now take it up and over the mouth, and let go.", "Slack. Lift the rest up and off.", "Pull the mouth open.", "Open. Tap the bag to tie it up again.", "Pull the mouth shut.", "Bring the band to the neck.", "Swing the bag round. The band winds on.", "Stretch the last loop up over the mouth.", "Tied. Now get it open: pull out the strand that crosses the others."],
         "hand": "Untie", "make": "Tie", "scis": "Snip a corner", "hand_flat": "Open", "make_flat": "Close",
@@ -55,7 +58,6 @@ U = {
         "scis_h": "By hand", "scis_kick": "แกะด้วยมือ · and one tiny snip",
         "scis_say": [("beer", "Back to the ribbon."), ("nan", "The ribbon IS the neck of the bag."), ("beer", "Then put the scissors down, NaN."), ("nan", "Even for the sauce?"), ("beer", "One corner. A tiny one.")],
         "rules": [
-            "Hot soup or curry: stand the bag in its bowl first, and keep your face back. It puffs out steam when it opens.",
             "Look before you pull. One strand of the band crosses over the others. That one was put on last, and it comes off first.",
             "Hold the neck just under the band. Pull that strand out, take it up over the mouth, and let go.",
             "Too tight for fingernails? Slide one tine of a fork under that strand and lift.",
@@ -70,11 +72,14 @@ U = {
         "tie_word": "Tie",
     },
     "th": {
-        "title": "มัดถุง", "other_title": "Bag Knots", "lang_this": "ไทย", "lang_other": "EN",
+        "title": "มัดถุง", "search": "มัดถุง: วิธีแกะถุงแกงรัดยาง และวิธีมัด · Bag Knots", "other_title": "Bag Knots", "lang_this": "ไทย", "lang_other": "EN",
         "desc": "วิธีแกะถุงแกงด้วยมือ วาดทีละขั้น และวิธีที่ร้านมัดมา กับแนนและเบียร์",
         "kicker": "แนน & เบียร์ · พิธีเปิด",
         "lede": "วิธีแกะถุงแกงด้วยมือ วาดทีละขั้น และวิธีที่ร้านมัดมาตั้งแต่แรก",
-        "nav": [("band", "หนังยาง"), ("plain", "ไม่ใช้ยาง"), ("byhand", "แกะมือ"), ("sauces", "น้ำจิ้ม"), ("sources", "ที่มา")],
+        "find_h": "ถุงของคุณแบบไหน", "find_p": "แตะรูปที่เหมือนถุงของคุณ", "find_go": "หาแบบถุงของคุณ",
+        "hot": "แกงหรือต้มร้อนๆ ตั้งถุงในชามก่อน หน้าถอยห่างไว้ ตอนเปิดจะมีไอร้อนพุ่งออกมา",
+        "prev": "ขั้นก่อนหน้า", "next": "ขั้นต่อไป",
+        "nav": [("find", "หาแบบถุง"), ("band", "หนังยาง"), ("plain", "ไม่ใช้ยาง"), ("byhand", "แกะมือ"), ("sauces", "น้ำจิ้ม"), ("sources", "ที่มา")],
         "play": "เล่น", "pause": "หยุด", "mine": "ลองเอง",
         "tries": ["ลองเอง หยิบเส้นที่พาดทับเส้นอื่น แล้วดึงออกมา", "ยกข้ามปากถุงไปอีกด้าน แล้วปล่อย", "หลวมแล้ว รูดที่เหลือขึ้นให้หลุด", "ดึงปากถุงแยกออก", "เปิดแล้ว แตะถุงเพื่อมัดใหม่", "รวบปากถุงเข้าหากัน", "เอาหนังยางมาเกี่ยวคอถุง", "เหวี่ยงถุงให้หมุนรอบมือ ยางจะพันเข้าไปเอง", "ดึงยางรอบสุดท้ายข้ามปากถุง", "มัดแล้ว ทีนี้แกะ ดึงเส้นที่พาดทับเส้นอื่นออกมา"],
         "hand": "แกะ", "make": "มัด", "scis": "ตัดมุม", "hand_flat": "เปิด", "make_flat": "ปิด",
@@ -102,7 +107,6 @@ U = {
         "scis_h": "แกะด้วยมือ", "scis_kick": "by hand · กับตัดมุมนิดเดียว",
         "scis_say": [("beer", "กลับมาที่ริบบิ้น"), ("nan", "ริบบิ้นก็คือคอถุงนั่นแหละ"), ("beer", "งั้นวางกรรไกรลงก่อนนะแนน"), ("nan", "ถุงน้ำจิ้มก็ไม่ได้เหรอ"), ("beer", "มุมเดียว นิดเดียว")],
         "rules": [
-            "แกงหรือต้มร้อนๆ ตั้งถุงในชามก่อน หน้าถอยห่างไว้ ตอนเปิดจะมีไอร้อนพุ่งออกมา",
             "ดูก่อนดึง ยางมีเส้นหนึ่งพาดทับเส้นอื่น เส้นนั้นรัดทีหลังสุด จึงต้องออกก่อน",
             "จับคอถุงใต้ยาง ดึงเส้นนั้นออกมา ยกข้ามปากถุง แล้วปล่อย",
             "แน่นจนเล็บแกะไม่ได้ ใช้ส้อมซี่เดียวสอดใต้เส้นนั้นแล้วงัดขึ้น",
@@ -116,6 +120,22 @@ U = {
         "foot": "ข้อความ CC BY 4.0 NaNoBotCo · โค้ด MIT",
         "tie_word": "แบบ",
     },
+}
+
+# the find-your-bag grid: what each one looks like as you get it
+SEE = {
+    "balloon": ("Mouth fans out, one strand across the band", "ปลายบาน มียางเส้นหนึ่งพาดขวาง"),
+    "flatfold": ("Mouth folded flat above the band", "ปากถุงพับแบนอยู่เหนือยาง"),
+    "tug": ("Tip bent down, caught under the band", "ปลายพับลง สอดอยู่ใต้ยาง"),
+    "piggyback": ("Little sauce bag on the same band", "ถุงน้ำจิ้มติดมาในยางเส้นเดียวกัน"),
+    "drink": ("Straw, and a loop of string", "มีหลอดกับห่วงเชือกฟาง"),
+    "roll": ("Top rolled down, band round the middle", "ม้วนปากลง ยางรัดกลางถุง"),
+    "baggie": ("Tiny bag of sauce", "ถุงน้ำจิ้มใบจิ๋ว"),
+    "overhand": ("No band, a knot in the bag", "ไม่มียาง ผูกปมที่ตัวถุง"),
+    "double": ("Two handles, a hard knot", "หูสองข้าง ผูกปมแน่น"),
+    "bow": ("Two handles, one loop sticking out", "หูสองข้าง มีห่วงโบว์ยื่นออกมา"),
+    "seal": ("Flat sachet, melted shut", "ซองแบน ซีลปิดปาก"),
+    "staple": ("Paper label, stapled", "ป้ายกระดาษ เย็บแม็ก"),
 }
 
 SOURCES = [
@@ -171,24 +191,32 @@ def tie_card(lang, t, u):
         items = [(i, st) for i, st in enumerate(t["steps"]) if st[0] == ph]
         if not items:
             continue
-        lis = "".join(f'<li data-i="{i}">{E(st[3] if lang == "en" else st[4])}</li>' for i, st in items)
+        lis = "".join(f'<li data-i="{i}"><button type="button">{E(st[3] if lang == "en" else st[4])}</button></li>' for i, st in items)
         lists.append(f'<div class="ph"><h4>{E(lab[ph])}</h4><ol>{lis}</ol></div>')
     phases = "".join(f'<button type="button" class="chip" data-phase="{ph}" aria-pressed="false">{E(lab[ph])}</button>'
                      for ph in ("hand", "scis", "make") if any(st[0] == ph for st in t["steps"]))
     mine = t["id"] == "balloon"   # this one can also be tied by the reader, in hands.js
-    hands = f'<canvas class="hands" aria-label="{E(u["mine"])}: {E(name)}"></canvas>' if mine else ""
+    hands = f'<canvas class="hands" role="img" aria-label="{E(u["mine"])}: {E(name)}"></canvas>' if mine else ""
     tip = '<p class="try" aria-live="polite"></p>' if mine else ""
     again = f'<button type="button" class="pill mine">{E(u["mine"])}</button>' if mine else ""
     who, en, th = t["say"]
-    return f'''<article class="tie" id="tie-{t["id"]}" data-tie="{t["id"]}">
-<header><h3>{E(name)}</h3><p class="where">{E(where)}</p></header>
+    return f'''<article class="tie" id="tie-{t["id"]}" data-tie="{t["id"]}" aria-labelledby="h-{t["id"]}">
+<header><h3 id="h-{t["id"]}">{E(name)}</h3><p class="where">{E(where)}</p></header>
 <div class="tie-g"><div class="stage"><canvas class="film" width="480" height="400" role="img" aria-label="{E(name)}"></canvas>{hands}{tip}
 <p class="cap" aria-live="polite"></p>
-<div class="ctl"><button type="button" class="pill prev" aria-label="‹">‹</button><button type="button" class="pill play hot" aria-pressed="false">{E(u["play"])}</button><button type="button" class="pill next" aria-label="›">›</button>{again}<span class="cnt"></span></div>
+<div class="ctl"><button type="button" class="pill prev" aria-label="{E(u["prev"])}">‹</button><button type="button" class="pill play hot">{E(u["play"])}</button><button type="button" class="pill next" aria-label="{E(u["next"])}">›</button>{again}<span class="cnt"></span></div>
 <div class="phases">{phases}</div></div>
 <div class="steps">{"".join(lists)}</div></div>
 {say(lang, who, en if lang == "en" else th)}
 </article>'''
+
+
+def find(lang, u):
+    cells = "".join(f'<li><a href="#tie-{t["id"]}"><img src="{{root}}img/pick/{t["id"]}.webp" alt="" width="480" height="400">'
+                    f'<span>{E(SEE[t["id"]][0 if lang == "en" else 1])}</span></a></li>' for t in TIES)
+    return f'''<section class="sec alt" id="find"><div class="in"><h2>{E(u["find_h"])}</h2>
+<p class="warm">{E(u["hot"])}</p><p>{E(u["find_p"])}</p>
+<ul class="pick">{cells}</ul></div></section>'''
 
 
 def detour(lang, u, key, img, w, h):
@@ -236,12 +264,12 @@ def page(lang):
     head = f'''<!doctype html><html lang="{lang}" translate="no" class="notranslate"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="google" content="notranslate">
 {GOOGLE_ESCAPE}
-<title>{E(u["title"])} · {E(u["other_title"])}</title>
+<title>{E(u["search"])}</title>
 <meta name="description" content="{E(u["desc"])}">
 <link rel="canonical" href="{url}">
 <link rel="alternate" hreflang="en" href="{BASE}"><link rel="alternate" hreflang="th" href="{BASE}th/"><link rel="alternate" hreflang="x-default" href="{BASE}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Bag Knots · มัดถุง">
-<meta property="og:title" content="{E(u["title"])} · {E(u["other_title"])}"><meta property="og:description" content="{E(u["desc"])}"><meta property="og:url" content="{url}">
+<meta property="og:title" content="{E(u["search"])}"><meta property="og:description" content="{E(u["desc"])}"><meta property="og:url" content="{url}">
 <meta property="og:image" content="{BASE}card.jpg"><meta property="og:image:secure_url" content="{BASE}card.jpg"><meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="NaN and Beer behind a shop counter with giant ribbon scissors, a puffed curry bag tied with a red bow, an onsen egg, pad krapow and a string of sauce baggies">
@@ -257,7 +285,8 @@ def page(lang):
 <main id="top">'''
     main = f'''<section class="hero"><div class="hero-pic"><img class="hero-img" src="{root}img/hero.svg" alt="NaN and Beer behind a shop counter. NaN holds giant gold ribbon scissors; a puffed curry bag stands between them with a red bow on its neck; an onsen egg, a box of pad krapow and a string of sauce baggies are in the way." width="1600" height="900"><canvas aria-hidden="true"></canvas></div>
 <div class="in"><p class="kick">{E(u["kicker"])}</p><h1>{E(u["title"])} <span>{E(u["other_title"])}</span></h1>
-<p class="intro">{E(u["lede"])}</p>{talk(lang, u["open"])}</div></section>
+<p class="intro">{E(u["lede"])}</p><p><a class="pill hot go" href="#find">{E(u["find_go"])}</a></p>{talk(lang, u["open"])}</div></section>
+{find(lang, u)}
 <section class="sec" id="band"><div class="in"><p class="kick">{E(u["band_kick"])}</p><h2>{E(u["band_h"])}</h2><p>{E(u["band_p"])}</p>
 {band_html}</div></section>
 <section class="sec alt" id="plain"><div class="in"><p class="kick">{E(u["plain_kick"])}</p><h2>{E(u["plain_h"])}</h2><p>{E(u["plain_p"])}</p>
@@ -288,7 +317,7 @@ def llms():
                 L.append(f"{name}: " + " ".join(st))
         L.append("")
     L.append("## By hand")
-    L += ["- " + r for r in U["en"]["rules"]]
+    L += ["- " + r for r in [U["en"]["hot"]] + U["en"]["rules"]]
     L += ["", "## Sources"] + [f"- {p}: {ti} {h}" for p, ti, h, _, _ in SOURCES]
     return "\n".join(L) + "\n"
 

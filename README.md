@@ -17,6 +17,7 @@ The opening and the balloon tie can be worked with a finger:
 - `tools/test/touch.mjs` works both scenes with real touches at phone size and steps every tie in both languages.
 
     python3 tools/parts.py
+    node tools/pick.mjs http://localhost:8952/     # the find-your-bag pictures, after a tie changes
     node tools/test/touch.mjs http://localhost:8952/ build/test
 
 Text CC BY 4.0, NaNoBotCo. Code MIT.

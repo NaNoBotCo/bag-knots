@@ -793,7 +793,10 @@
       cur = k; t0 = performance.now(); holdUntil = 0;
       if (!animate) t0 -= 1e6;
       cap.textContent = steps[k].t; cnt.textContent = (k + 1) + " / " + n;
-      lis.forEach(function (li) { li.classList.toggle("on", +li.getAttribute("data-i") === k); });
+      lis.forEach(function (li) {
+        var on = +li.getAttribute("data-i") === k, b = li.firstElementChild; li.classList.toggle("on", on);
+        if (on) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+      });
       chips.forEach(function (c) { c.setAttribute("aria-pressed", c.getAttribute("data-phase") === steps[k].p ? "true" : "false"); });
       dirty = true;
     }
@@ -812,7 +815,7 @@
         else if (now >= holdUntil) show(cur === n - 1 ? 0 : cur + 1, true);
       }
     }
-    function setPlay(on) { playing = on; playB.textContent = on ? UI.pause : UI.play; playB.setAttribute("aria-pressed", on ? "true" : "false"); dirty = true; }
+    function setPlay(on) { playing = on; playB.textContent = on ? UI.pause : UI.play; cap.setAttribute("aria-live", on ? "off" : "polite"); dirty = true; }
     playB.addEventListener("click", function () { userPaused = playing; setPlay(!playing); if (playing && cur === n - 1) show(0, true); });
     el.querySelector(".prev").addEventListener("click", function () { setPlay(false); userPaused = true; show(Math.max(0, cur - 1), true); });
     el.querySelector(".next").addEventListener("click", function () { setPlay(false); userPaused = true; show(Math.min(n - 1, cur + 1), true); });
