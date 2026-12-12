@@ -137,7 +137,7 @@ def ribbon(x0, y0, x1, y1, sag=30, w=26):
 
 
 def holding(x, y, ang, f=1.0, open_deg=26):
-    """NaN's arm and hand on the scissors' handles, as rive/hero.luau draws them."""
+    """NaN's arm and hand on the scissors' handles, as docs/motion.js draws them."""
     skin, dark = "#E6AE86", "#CF9068"
 
     def line(pts, w):

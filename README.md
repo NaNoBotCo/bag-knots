@@ -1,6 +1,6 @@
 # Bag Knots · มัดถุง
 
-Every way a Thai shop ties a bag shut, drawn step by step, and how to open each one, by hand or with scissors. English and Thai, with NaN and Beer.
+How to get a Thai takeaway bag open by hand, drawn step by step, and how the shop tied it. English and Thai, with NaN and Beer.
 
 https://nanobotco.github.io/bag-knots/ · https://nanobotco.github.io/bag-knots/th/
 
@@ -10,13 +10,13 @@ https://nanobotco.github.io/bag-knots/ · https://nanobotco.github.io/bag-knots/
 
     python3 tools/art.py && python3 tools/build.py && python3 tools/card.py
 
-The opening and the balloon tie can be worked with a finger. They are made in [Rive](https://rive.app), source in `rive/`:
+The opening and the balloon tie can be worked with a finger:
 
-- `rive/bag.luau` is the bag both scenes share, `rive/tie.luau` the balloon tie, `rive/hero.luau` the opening. `tools/hero_rive.py` turns the art in `tools/art.py` into `rive/hero.rml`.
-- `docs/hands.js` puts them in the page. The picture and the film show first, and stay for readers who ask for less motion or save data.
-- `docs/rive/` has the built file and Rive's web player (MIT, `LICENSE-rive.txt`).
+- `docs/motion.js` draws and moves both scenes on a canvas. `docs/hands.js` puts them in the page. The picture and the film show first, and stay for readers who ask for less motion.
+- `tools/parts.py` splits the art in `tools/art.py` into the parts that move, in `docs/img/scene.json`.
+- `tools/test/touch.mjs` works both scenes with real touches at phone size and steps every tie in both languages.
 
-    python3 tools/hero_rive.py && rive rive --verify
-    rive rive --publish && cp rive/build/bagknots.riv docs/rive/     # needs `rive login`; browsers refuse an unsigned file
+    python3 tools/parts.py
+    node tools/test/touch.mjs http://localhost:8952/ build/test
 
 Text CC BY 4.0, NaNoBotCo. Code MIT.

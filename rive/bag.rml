@@ -1,4 +1,0 @@
-<Rive version="1" kind="fragment">
-    <!-- first, so both scenes can require it -->
-    <ScriptAsset file="bag.luau" name="bag" isModule="true" id="2:80"/>
-</Rive>
