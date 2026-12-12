@@ -27,7 +27,10 @@ U = {
         "kicker": "NaN & Beer · grand opening",
         "lede": "Every way a Thai shop ties a bag shut, drawn step by step, and how to get each one open: by hand, or with scissors, cut in the right place.",
         "nav": [("band", "Rubber band"), ("plain", "No band"), ("scissors", "Scissors"), ("sauces", "Sauces"), ("sources", "Sources")],
-        "play": "Play", "pause": "Pause", "make": "Make", "hand": "By hand", "scis": "Scissors",
+        "play": "Play", "pause": "Pause", "mine": "Your turn",
+        "above": "That was above the band: the tip came off and the bag is still shut. Cut lower.",
+        "tries": ["Your turn: pull the mouth shut.", "Drag across the neck to twist it.", "Bring the band to the neck.", "Wind it round and round.", "Pull the last turn up over the tip, and let go.", "Tied. Open it: roll the band up off the tip, or pick up the scissors.", "Unwind it.", "Untwist the neck.", "Open. Tap the bag to tie it again.", "Scissors to the neck, under the band.", "", "", "Open. Tap the bag to tie it again."],
+        "make": "Make", "hand": "By hand", "scis": "Scissors",
         "open": [
             ("nan", "Today we cut the ribbon on… the bag knot!"),
             ("beer", "Every knot. Every band. Every last little sauce bag."),
@@ -74,7 +77,10 @@ U = {
         "kicker": "แนน & เบียร์ · พิธีเปิด",
         "lede": "ทุกวิธีที่ร้านค้าไทยมัดปากถุง วาดทีละขั้น และวิธีแกะแต่ละแบบ ด้วยมือ หรือด้วยกรรไกร ตัดให้ถูกที่",
         "nav": [("band", "หนังยาง"), ("plain", "ไม่ใช้ยาง"), ("scissors", "กรรไกร"), ("sauces", "น้ำจิ้ม"), ("sources", "ที่มา")],
-        "play": "เล่น", "pause": "หยุด", "make": "มัด", "hand": "แกะมือ", "scis": "กรรไกร",
+        "play": "เล่น", "pause": "หยุด", "mine": "ลองมัดเอง",
+        "above": "เมื่อกี้ตัดเหนือยาง ปลายหลุดไปแล้วแต่ถุงยังปิดอยู่ ตัดต่ำลงมาอีก",
+        "tries": ["ลองมัดเอง รวบปากถุงเข้าหากัน", "ลากนิ้วขวางคอถุงเพื่อบิด", "ดึงหนังยางมาที่คอถุง", "พันวนไปรอบๆ", "ดึงยางรอบสุดท้ายขึ้นข้ามปลายถุง แล้วปล่อย", "มัดแล้ว ทีนี้แกะ รูดยางขึ้นออกทางปลายถุง หรือหยิบกรรไกร", "คลายยางออก", "คลายเกลียวคอถุง", "เปิดแล้ว แตะถุงเพื่อมัดใหม่", "เลื่อนกรรไกรไปที่คอถุง ใต้ยาง", "", "", "เปิดแล้ว แตะถุงเพื่อมัดใหม่"],
+        "make": "มัด", "hand": "แกะมือ", "scis": "กรรไกร",
         "open": [
             ("nan", "วันนี้เราตัดริบบิ้นเปิด… ปมถุง!"),
             ("beer", "ทุกปม ทุกยาง ทุกถุงน้ำจิ้มใบจิ๋ว"),
@@ -159,12 +165,16 @@ def tie_card(lang, t, u):
         lists.append(f'<div class="ph"><h4>{E(u[ph])}</h4><ol>{lis}</ol></div>')
     phases = "".join(f'<button type="button" class="chip" data-phase="{ph}" aria-pressed="false">{E(u[ph])}</button>'
                      for ph in ("make", "hand", "scis") if any(st[0] == ph for st in t["steps"]))
+    mine = t["id"] == "balloon"   # this one can also be tied by the reader, in hands.js
+    hands = f'<canvas class="hands" aria-label="{E(u["mine"])}: {E(name)}"></canvas>' if mine else ""
+    tip = '<p class="try" aria-live="polite"></p>' if mine else ""
+    again = f'<button type="button" class="pill mine">{E(u["mine"])}</button>' if mine else ""
     who, en, th = t["say"]
     return f'''<article class="tie" id="tie-{t["id"]}" data-tie="{t["id"]}">
 <header><h3>{E(name)}</h3><p class="where">{E(where)}</p></header>
-<div class="tie-g"><div class="stage"><canvas width="480" height="400" role="img" aria-label="{E(name)}"></canvas>
+<div class="tie-g"><div class="stage"><canvas class="film" width="480" height="400" role="img" aria-label="{E(name)}"></canvas>{hands}{tip}
 <p class="cap" aria-live="polite"></p>
-<div class="ctl"><button type="button" class="pill prev" aria-label="‹">‹</button><button type="button" class="pill play hot" aria-pressed="false">{E(u["play"])}</button><button type="button" class="pill next" aria-label="›">›</button><span class="cnt"></span></div>
+<div class="ctl"><button type="button" class="pill prev" aria-label="‹">‹</button><button type="button" class="pill play hot" aria-pressed="false">{E(u["play"])}</button><button type="button" class="pill next" aria-label="›">›</button>{again}<span class="cnt"></span></div>
 <div class="phases">{phases}</div></div>
 <div class="steps">{"".join(lists)}</div></div>
 {say(lang, who, en if lang == "en" else th)}
@@ -212,7 +222,7 @@ def page(lang):
     src = "".join(f'<li><a href="{E(h)}">{E(pub)}: {E(ti)}</a> · {E(en if lang == "en" else th)}</li>' for pub, ti, h, en, th in SOURCES)
     nav = "".join(f'<a href="#{k}">{E(v)}</a>' for k, v in u["nav"])
     data = json.dumps(js_data(lang), ensure_ascii=False, separators=(",", ":"))
-    ui = json.dumps({"play": u["play"], "pause": u["pause"]}, ensure_ascii=False)
+    ui = json.dumps({k: u[k] for k in ("play", "pause", "above", "tries")}, ensure_ascii=False)
     head = f'''<!doctype html><html lang="{lang}" translate="no" class="notranslate"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="google" content="notranslate">
 {GOOGLE_ESCAPE}
@@ -235,7 +245,7 @@ def page(lang):
 <nav>{nav}</nav>
 <span class="lang"><b>{E(u["lang_this"])}</b> | <a href="{other[0]}" hreflang="{other[2]}">{E(other[1])}</a></span></div></header>
 <main id="top">'''
-    main = f'''<section class="hero"><img class="hero-img" src="{root}img/hero.svg" alt="NaN and Beer behind a shop counter. NaN holds giant gold ribbon scissors; a puffed curry bag stands between them with a red bow on its neck; an onsen egg, a box of pad krapow and a string of sauce baggies are in the way." width="1600" height="900">
+    main = f'''<section class="hero"><div class="hero-pic"><img class="hero-img" src="{root}img/hero.svg" alt="NaN and Beer behind a shop counter. NaN holds giant gold ribbon scissors; a puffed curry bag stands between them with a red bow on its neck; an onsen egg, a box of pad krapow and a string of sauce baggies are in the way." width="1600" height="900"><canvas aria-hidden="true"></canvas></div>
 <div class="in"><p class="kick">{E(u["kicker"])}</p><h1>{E(u["title"])} <span>{E(u["other_title"])}</span></h1>
 <p class="intro">{E(u["lede"])}</p>{talk(lang, u["open"])}</div></section>
 <section class="sec" id="band"><div class="in"><p class="kick">{E(u["band_kick"])}</p><h2>{E(u["band_h"])}</h2><p>{E(u["band_p"])}</p>
@@ -249,9 +259,9 @@ def page(lang):
 {talk(lang, u["end_say"])}</div></section>
 <section class="sec" id="sources"><div class="in"><h2>{E(u["sources_h"])}</h2><ul class="src">{src}</ul><p class="note">{E(u["sources_note"])}</p></div></section>
 </main>'''
-    tail = f'''<footer class="bot"><div class="in">{E(u["foot"])} · <a href="https://github.com/NaNoBotCo/bag-knots">GitHub</a> · <a href="https://motdang.net/">motdang.net</a> · <a href="https://hongdam.net/">hongdam.net</a></div></footer>
-<script>window.KNOTS={data};window.KNOTS_UI={ui};</script>
-<script src="{root}app.js"></script><script src="{root}top.js"></script>
+    tail = f'''<footer class="bot"><div class="in">{E(u["foot"])} · <a href="https://github.com/NaNoBotCo/bag-knots">GitHub</a> · <a href="{root}rive/LICENSE-rive.txt">Rive, MIT</a> · <a href="https://motdang.net/">motdang.net</a> · <a href="https://hongdam.net/">hongdam.net</a></div></footer>
+<script>window.KNOTS={data};window.KNOTS_UI={ui};window.KNOTS_ROOT="{root}";</script>
+<script src="{root}app.js"></script><script src="{root}top.js"></script><script src="{root}hands.js"></script>
 </body></html>
 '''
     return (head + main + tail).replace("{root}", root)

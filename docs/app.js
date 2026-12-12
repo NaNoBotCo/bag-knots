@@ -553,7 +553,7 @@
 
   /* ---------- players ---------- */
   function Player(el, tie) {
-    var cv = el.querySelector("canvas"), ctx = cv.getContext("2d"), cap = el.querySelector(".cap"), cnt = el.querySelector(".cnt");
+    var cv = el.querySelector("canvas.film"), ctx = cv.getContext("2d"), cap = el.querySelector(".cap"), cnt = el.querySelector(".cnt");
     var lis = el.querySelectorAll("li[data-i]"), chips = el.querySelectorAll("[data-phase]"), playB = el.querySelector(".play");
     var steps = tie.steps, n = steps.length, states = [], froms = [], seed = 0, i;
     for (i = 0; i < tie.id.length; i++) seed = seed * 31 + tie.id.charCodeAt(i);
@@ -564,13 +564,14 @@
       froms[i] = (r !== undefined) ? merge(states[r], {arrows: "", bowl: 0, scis: 0, sever: 0}) : states[i - 1];
       states[i] = merge(froms[i], steps[i].s);
     }
-    var cur = 0, t0 = 0, playing = false, visible = false, userPaused = false, holdUntil = 0, dpr = 1, dirty = true;
+    var cur = 0, t0 = 0, playing = false, visible = false, userPaused = false, hands = null, holdUntil = 0, dpr = 1, dirty = true;
     function size() {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       var w = cv.clientWidth || W; cv.width = Math.round(w * dpr); cv.height = Math.round(w * H / W * dpr);
       ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); dirty = true;
     }
-    function show(k, animate) {
+    function show(k, animate, told) {
+      if (hands && !told) hands(k);
       cur = k; t0 = performance.now(); holdUntil = 0;
       if (!animate) t0 -= 1e6;
       cap.textContent = steps[k].t; cnt.textContent = (k + 1) + " / " + n;
@@ -579,7 +580,7 @@
       dirty = true;
     }
     function frame(now) {
-      if (!dirty && !playing) return;
+      if (hands || !dirty && !playing) return;
       var ms = Math.max(1, steps[cur].ms), p = clamp((now - t0) / ms);
       var st = mix(froms[cur], states[cur], ease(p));
       st.kind = tie.kind;
@@ -598,7 +599,7 @@
       c.addEventListener("click", function () {
         var ph = c.getAttribute("data-phase");
         for (var k = 0; k < n; k++) if (steps[k].p === ph) { show(k, true); break; }
-        setPlay(!REDUCED); userPaused = REDUCED;
+        if (hands) return; setPlay(!REDUCED); userPaused = REDUCED;
       });
     });
     lis.forEach(function (li) { li.addEventListener("click", function () { setPlay(false); userPaused = true; show(+li.getAttribute("data-i"), true); }); });
@@ -606,9 +607,13 @@
     var ds = el.getAttribute("data-step");
     size(); show(ds !== null ? +ds : q ? Math.min(n - 1, +q[1]) : 0, false);
     if (q || ds !== null) userPaused = true;
+    el.knot = {   // hands.js works the balloon through this
+      hands: function (go) { hands = go; setPlay(false); if (!go) { size(); dirty = true; } },
+      sync: function (k) { show(k, false, true); }
+    };
     return {
       frame: frame, size: size, el: el,
-      vis: function (v) { visible = v; if (v && !userPaused && !REDUCED && !playing) setPlay(true); if (!v && playing) setPlay(false); }
+      vis: function (v) { visible = v; if (v && !hands && !userPaused && !REDUCED && !playing) setPlay(true); if (!v && playing) setPlay(false); }
     };
   }
 

@@ -35,6 +35,9 @@ body.nav-away header.top{transform:translateY(-100%)}
 /* hero */
 .hero{background:linear-gradient(#F6B8B4,var(--paper) 70%);padding-bottom:40px}
 .hero-img{display:block;width:100%;height:auto;max-height:78vh;object-fit:cover;object-position:50% 100%}
+.hero-pic{position:relative}
+.hero-pic canvas{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;background:none;opacity:0;transition:opacity .5s}
+.hero-pic.live canvas{opacity:1}
 .hero .in{padding-top:22px}
 /* NaN and Beer */
 .talk{display:flex;flex-direction:column;gap:10px;margin:18px 0;max-width:40em}
@@ -53,6 +56,16 @@ body.nav-away header.top{transform:translateY(-100%)}
 .tie-g{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:start}
 @media (max-width:820px){.tie-g{grid-template-columns:1fr}}
 canvas{display:block;width:100%;aspect-ratio:480/400;border-radius:12px;background:#FBF6EC}
+canvas.hands{display:none;cursor:grab}
+.by-hand canvas.film{display:none}
+.by-hand canvas.hands{display:block}
+.stage{position:relative}
+/* the scene needs a size while it loads, before it is shown */
+.tie:not(.by-hand) canvas.hands{display:block;position:absolute;top:0;left:0;visibility:hidden;pointer-events:none}
+.try,.mine{display:none}
+.by-hand .try{display:block;margin:.6em 0 0;font-size:20px;font-weight:700;color:var(--blue);min-height:1.6em}
+.can:not(.by-hand) .mine{display:inline-block}
+.by-hand .cap{font-weight:400;margin-top:.2em}
 .cap{min-height:3.3em;margin:.6em 0 .2em;font-size:18px;font-weight:600}
 .ctl,.phases{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
 .cnt{color:var(--mute);font-variant-numeric:tabular-nums;font-size:15px}

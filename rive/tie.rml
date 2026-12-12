@@ -1,0 +1,32 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" viewModelId="0:40" styleId="0:5" clip="true" width="480" height="400" name="Tie" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <LayoutComponent width="480" height="400" styleId="0:11" name="Bag" id="0:10">
+            <LayoutComponentStyle layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="auto" heightUnitsValue="auto" name="Bag Style" id="0:11"/>
+            <ScriptedLayout scriptAssetId="0:80" name="Balloon" id="0:12"/>
+        </LayoutComponent>
+        <StateMachine name="Hands" id="0:7">
+            <StateMachineLayer name="Layer 1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState/>
+            </StateMachineLayer>
+        </StateMachine>
+    </Artboard>
+
+    <!-- step: where the hands are. jumpTo: the page asks for a step, -1 when none. note 1: cut above the band. -->
+    <ViewModel defaultInstanceId="0:41" name="Tie" id="0:40">
+        <ViewModelPropertyNumber name="step" id="0:44"/>
+        <ViewModelPropertyNumber name="jumpTo" id="0:45"/>
+        <ViewModelPropertyNumber name="note" id="0:46"/>
+        <ViewModelPropertyBoolean name="calm" id="0:47"/>
+        <ViewModelInstance exports="true" name="Default" id="0:41">
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:44"/>
+            <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:45"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:46"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:47"/>
+        </ViewModelInstance>
+    </ViewModel>
+
+    <ScriptAsset file="tie.luau" name="tie" id="0:80"/>
+</Rive>
