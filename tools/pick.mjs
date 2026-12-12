@@ -13,7 +13,7 @@ await send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, devi
 await send('Page.navigate', {url: url + '?s=0'}); await wait(2500);
 // the part of the 480 x 400 drawing each picture shows: middle x, middle y, width (height is 5/6 of it)
 const got = await ev(`(()=>[...document.querySelectorAll('.tie[data-tie]')].map(el=>{el.knot.draw(0,0);return [el.dataset.tie,el.querySelector('canvas.film').toDataURL('image/png').split(',')[1]]}))()`);
-const VIEW = {balloon: [240, 190, 290], flatfold: [240, 190, 290], tug: [240, 205, 260], piggyback: [268, 236, 330], drink: [240, 200, 480], roll: [240, 262, 320],
+const VIEW = {balloon: [240, 220, 370], flatfold: [240, 220, 370], tug: [240, 226, 350], piggyback: [264, 226, 380], drink: [240, 200, 480], roll: [240, 262, 320],
   baggie: [240, 170, 340], overhand: [240, 200, 430], double: [240, 208, 400], bow: [240, 208, 400], seal: [240, 238, 380], staple: [240, 234, 400]};
 for (const [k, b] of got) {
   const f = `${tmp}/${k}.png`; fs.writeFileSync(f, Buffer.from(b, 'base64'));

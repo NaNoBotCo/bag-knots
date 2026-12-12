@@ -24,13 +24,14 @@ await path([[300, top + 190], [300, top + 60]]); await wait(500); ok('a swipe be
 
 await ev("document.querySelector('canvas.hands').scrollIntoView({block:'center'})"); await wait(900);
 const b = await ev("(()=>{const r=document.querySelector('canvas.hands').getBoundingClientRect();return [r.left,r.top,r.width]})()"), s = b[2] / 480, P = v => v.map(p => [b[0] + p[0] * s, b[1] + p[1] * s]);
+const N = v => P(v.map(p => [240 + (p[0] - 240) * 1.22, 166 + (p[1] - 80) * 1.22]));   // the same, when the view is close on the neck
 const step = () => ev("parseInt(document.querySelector('.by-hand .cnt').textContent)"), y0 = await ev('scrollY');
 const ring = []; for (let i = 0; i <= 12; i++) { const t = Math.PI * 1.6 * i / 12; ring.push([240 + 120 * Math.sin(t), 180 + 120 * Math.cos(t)]); }
 ok('starts tied', await step() === 1); await shot('tied');
-for (const [what, v, to, ms, n, slow] of [['pull the strand out', [[258, 222], [400, 185]], 2, 500], ['over the mouth', [[405, 185], [330, 50], [190, 60]], 3, 900], ['lift the rest off', [[268, 224], [275, 130], [290, 40]], 4, 1800],
-  ['pull it open', [[255, 44], [340, 44]], 5, 1400], ['pull it shut', [[310, 44], [232, 44]], 7, 1200], ['band to the neck', [[404, 366], [340, 200], [248, 110]], 8, 1600],
-  ['swing', ring, 9, 4100, 3, 16], ['last loop', [[330, 190], [320, 110], [300, 60]], 10, 1800], ['a tap does nothing', [[258, 222], [262, 221]], 10, 500]]) {
-  await path(P(v), n, slow); if (what === 'swing') { await wait(500); await shot('swinging'); } await wait(ms); const at = await step(); ok(what, at === to, `step ${at}`); await shot(what.replace(/ /g, '-'));
+for (const [what, v, to, ms, n, slow] of [['pull the strand out', N([[252, 101], [347, 77]]), 2, 500], ['over the mouth', N([[350, 77], [300, -13], [207, -7]]), 3, 900], ['lift the rest off', N([[259, 103], [263, 40], [273, -20]]), 4, 1800],
+  ['pull it open', P([[255, 44], [340, 44]]), 5, 1400], ['pull it shut', P([[310, 44], [232, 44]]), 7, 1200], ['band to the neck', P([[404, 366], [340, 200], [248, 110]]), 8, 1600],
+  ['swing', P(ring), 9, 4100, 3, 16], ['last loop', N([[300, 80], [293, 27], [280, -7]]), 10, 1800], ['a tap does nothing', N([[252, 101], [255, 101]]), 10, 500]]) {
+  await path(v, n, slow); if (what === 'swing') { await wait(500); await shot('swinging'); } await wait(ms); const at = await step(); ok(what, at === to, `step ${at}`); await shot(what.replace(/ /g, '-'));
 }
 ok('page did not move', await ev('scrollY') === y0);
 await ev("document.querySelector('#tie-balloon .play').click()"); await wait(1200); ok('Play shows the film', !(await ev("document.querySelector('#tie-balloon').classList.contains('by-hand')")));

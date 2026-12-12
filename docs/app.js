@@ -72,7 +72,7 @@
   }
   // each swing of the bag shows the next side of it, and winds on one turn of band
   function angle(st) { return st.un > 0 || st.off > 0 ? 0 : 2 * Math.PI * st.wraps; }
-  var AMOUNT = {}, BITS = {};
+  var AMOUNT = {};
   function volume(st, to) { var v = 0; for (var u = 322; u >= to; u -= 4) { var w = wAt(u, st); v += w * w * 4; } return v; }
   function surface(st) {   // the same amount stands lower in a wider bag
     var key = st.level + (st.tab ? "t" : ""), v = 0;
@@ -85,42 +85,20 @@
     }
     return 90;
   }
-  function bitsFor(seed, cols) {
-    var key = seed + cols.join(), b = BITS[key], r, j;
-    if (b) return b;
-    b = BITS[key] = []; r = rng(seed);
-    for (j = 0; cols.length && j < 44; j++)
-      b.push({a: r() * 6.283, u: r(), d: 0.72 + r() * 0.22, r: 2.5 + r() * 2.5, k: j % 3, c: cols[j % cols.length], t: (r() - 0.5) * 2.4});
-    return b;
+  // the bag as stuff.js sees it: how wide it is inside at each height, its floor, and where the surface stands
+  function inside(st) {
+    if (st.kind === "handles") return {half: function () { return 101; }, top: 170, floor: 354, level: 200};
+    if (st.kind === "roll") return {half: function () { return 87; }, top: 60, floor: 351, level: 176};
+    if (st.kind === "flat") { var seal = st.style === "seal"; return {half: function () { return seal ? 81 : 91; }, top: seal ? 92 : 102, floor: 349, level: 178}; }
+    return {half: function (u) { return wAt(u, st) / 2 - 1; }, top: 38 * ease(st.g), floor: 323, level: surface(st)};
   }
-  function contents(ctx, st, G, seed, clipFn) {
-    var c = C[st.contents] || C.curry, s = G.s, lv = surface(st), half = wAt(lv, st) / 2, A = angle(st), climb = 18 * st.whirl, i;
-    var dip = function (x) { var q = Math.max(-1, Math.min(1, x / half)); return climb * (q * q - 0.5); };
+  function contents(ctx, stuff, G, clipFn) {
+    if (!stuff) return;
     ctx.save(); clipFn(); ctx.clip();
-    ctx.beginPath();
-    for (i = 0; i <= 20; i++) { var x = -130 + 13 * i; ctx.lineTo(CX + x * s, G.y(lv - dip(x))); }
-    ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 6 * s; ctx.stroke();
-    ctx.lineTo(CX + 130 * s, H + 80); ctx.lineTo(CX - 130 * s, H + 80); ctx.closePath();
-    ctx.fillStyle = c[0]; ctx.fill();
-    if (st.contents === "tea" || st.ice > 0.5) {   // ice floats
-      var r = rng(seed);
-      for (i = 0; i < 9; i++) {
-        var a = r() * 6.283 + A, d = 0.35 + r() * 0.45, near = Math.cos(a), px = Math.sin(a) * d * half, py = lv + 8 + (i % 3) * 22 + r() * 8, t = r() * 1.5;
-        ctx.save(); ctx.translate(CX + px * s, G.y(py)); ctx.rotate(t); ctx.globalAlpha = 0.55 + 0.35 * near;
-        ctx.fillStyle = "rgba(255,255,255,.62)"; rr(ctx, -13 * s, -13 * s, 26 * s, 26 * s, 6 * s); ctx.fill(); ctx.restore();
-      }
-    }
-    bitsFor(seed, c[1]).forEach(function (b) {
-      var a = b.a + A, near = Math.cos(a);
-      if (near < 0.05) return;   // round the back
-      var u = lv + 16 + b.u * (306 - lv), q = Math.sin(a) * b.d, bx = CX + q * wAt(u, st) / 2 * s;
-      ctx.globalAlpha = Math.min(1, near * 2.4); ctx.fillStyle = b.c; ctx.beginPath();
-      if (b.k === 0) ctx.ellipse(bx, G.y(u), 9 * s * (0.35 + 0.65 * near), 4 * s, b.t, 0, 6.283);
-      else ctx.ellipse(bx, G.y(u), b.r * s * (0.4 + 0.6 * near), b.r * s, 0, 0, 6.283);
-      ctx.fill();
-    });
-    ctx.globalAlpha = 1; ctx.restore();
+    stuff.draw(ctx, function (x, u) { return [CX + x * G.s, G.y(u)]; }, G.s);
+    ctx.restore();
   }
+  var PLAIN = {s: 1, y: function (u) { return u; }};
   function rr(ctx, x, y, w, h, r) {
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
@@ -317,27 +295,30 @@
     if (st.pour > 0.12) { ctx.fillStyle = (C[st.contents] || C.curry)[0]; ctx.beginPath(); ctx.ellipse(CX + 104 * st.size, 343, 34 * ease(st.pour), 7 * ease(st.pour), 0, 0, 6.283); ctx.fill(); }
     ctx.restore();
   }
+  var MINI = {g: 1, air: 1, level: 140};
+  function miniAt(st, G) {
+    var s = G.s * 0.36, f = beside(st), out = ease(clamp(st.pfall * 2)), down = ease(clamp(st.pfall * 2 - 1)), top = G.y(60) - 50 * s;
+    return {x: CX + 46 * G.s * Math.cos(st.pfall > 0 ? 0 : f) + (1 - ease(st.piggy)) * 190 * G.s + out * 118, top: top + (354 - 324 * s - top) * down, a: -0.32 * Math.cos(f) * (1 - out), s: s};
+  }
   function miniBag(ctx, st, G) {
     if (st.piggy < 0.02) return;
-    var s = G.s * 0.36, f = beside(st), out = ease(clamp(st.pfall * 2)), down = ease(clamp(st.pfall * 2 - 1)), up = false;
-    var x = CX + 46 * G.s * Math.cos(st.pfall > 0 ? 0 : f) + (1 - ease(st.piggy)) * 190 * G.s + out * (up ? 130 : 118), top = G.y(60) - 50 * s;
-    top += up ? -20 * out : (354 - 324 * s - top) * down;
-    var held = st.piggy < 0.999 || st.pfall > 0 ? Math.min(1, st.pfall > 0 ? st.pfall * 8 : (1 - st.piggy) * 5) * (up ? 1 : 1 - clamp(st.pfall * 8 - 7)) : 0;
+    var m = miniAt(st, G), s = m.s, x = m.x, top = m.top;
+    var held = st.piggy < 0.999 || st.pfall > 0 ? Math.min(1, st.pfall > 0 ? st.pfall * 8 : (1 - st.piggy) * 5) * (1 - clamp(st.pfall * 8 - 7)) : 0;
     pinch(ctx, [x, top + 5], held, false);
-    ctx.save(); ctx.translate(x, top); ctx.rotate(-0.32 * Math.cos(f) * (1 - out)); ctx.translate(-x, -top);
-    var mst = merge(DEF, {g: 1, air: 1, size: s, level: 140});
+    ctx.save(); ctx.translate(x, top); ctx.rotate(m.a); ctx.translate(-x, -top);
+    var mst = merge(DEF, MINI); mst.size = s;
     var MG = {s: s, top: top, y: function (u) { return top + u * s; }};
     var save = CX; CX = x;
     var clip = function () { bodyPath(ctx, mst, MG, 38); };
     bodyPath(ctx, mst, MG, 38); ctx.fillStyle = PLASTIC; ctx.fill();
-    contents(ctx, merge(mst, {contents: "namplaprik"}), MG, 11, clip);
+    contents(ctx, st.mini, MG, clip);
     bodyPath(ctx, mst, MG, 38); ctx.strokeStyle = EDGE; ctx.lineWidth = 1.5; ctx.stroke();
     tipPath(ctx, mst, MG, 0); plastic(ctx, 1);
     CX = save; ctx.restore();
     pinch(ctx, [x, top + 5], held, true);
   }
 
-  function drawBalloon(ctx, st, seed) {
+  function drawBalloon(ctx, st) {
     var G = geo(st), s = G.s, u0 = st.tab > 0.5 ? Math.min(30, st.folds * 14) * (1 - ease(st.g)) : 0, behind = Math.sin(beside(st)) > 0.02;
     var tip = function () {   // folded down beside the neck when fold > 0, and then it goes round with it
       ctx.save();
@@ -367,7 +348,7 @@
     bodyPath(ctx, st, G, 38); ctx.fillStyle = PLASTIC; ctx.fill();
     folds(ctx, st, G, false);
     straw(ctx, st, G);
-    contents(ctx, st, G, seed, clip);
+    contents(ctx, st.stuff, G, clip);
     bodyPath(ctx, st, G, 38); ctx.strokeStyle = EDGE; ctx.lineWidth = Math.max(1.3, 2.2 * s); ctx.stroke();
     if (!tipBack) tip();
     folds(ctx, st, G, true);
@@ -380,19 +361,20 @@
       var f3 = foot(st)[3], cx2 = CX + (f3[0] - 5) * s, cy2 = G.y(321), far = 341 + st.lift - cy2;
       ctx.strokeStyle = (C[st.contents] || C.curry)[0]; ctx.lineWidth = 2.6; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(cx2, cy2); ctx.lineTo(cx2, cy2 + far * Math.min(1, st.pour * st.pour * 40)); ctx.stroke();
+      st.stuff.body.forEach(function (b, i) {   // what comes out with it falls, and lies in it on the rice
+        if (!b.out) return;
+        var y = 40 * b.fell + 1400 * b.fell * b.fell, down = y >= far, q = i * 2.4;
+        ctx.fillStyle = b.col; ctx.beginPath();
+        ctx.ellipse(cx2 + (down ? Math.cos(q) * (6 + i % 5 * 4) * ease(st.pour) : 0), cy2 + (down ? far + 2 + Math.sin(q) * 4 * ease(st.pour) : y), b.draw === "chili" ? 4 : 2, down ? 1.5 : 1.9, down ? 0 : q + b.fell * 14, 0, 6.283); ctx.fill();
+      });
     }
   }
 
   /* ---------- rolled dry bag ---------- */
-  function drawRoll(ctx, st, seed) {
+  function drawRoll(ctx, st) {
     var yT = 60 + ease(st.roll) * 92, x0 = CX - 88, x1 = CX + 88, yB = 352;
     rr(ctx, x0, yT, x1 - x0, yB - yT, 14); ctx.fillStyle = PLASTIC; ctx.fill();
-    ctx.save(); rr(ctx, x0, yT, x1 - x0, yB - yT, 14); ctx.clip();
-    ctx.fillStyle = C.rice[0]; ctx.fillRect(x0, 176, x1 - x0, yB);
-    var r = rng(seed);
-    ctx.fillStyle = "#E1D6B8";
-    for (var i = 0; i < 90; i++) { ctx.beginPath(); ctx.ellipse(x0 + r() * 176, 182 + r() * 170, 4, 1.8, r() * 3, 0, Math.PI * 2); ctx.fill(); }
-    ctx.restore();
+    contents(ctx, st.stuff, PLAIN, function () { rr(ctx, x0, yT, x1 - x0, yB - yT, 14); });
     rr(ctx, x0, yT, x1 - x0, yB - yT, 14); ctx.strokeStyle = EDGE; ctx.lineWidth = 2; ctx.stroke();
     if (st.roll > 0.02) {
       ctx.globalAlpha = clamp(st.roll * 3);
@@ -460,11 +442,12 @@
     var k = Math.max(0, Math.min(3, st.k)), i = Math.min(2, Math.floor(k)), f = k - i, G = geo({size: 0.8});
     return [CX + lerp(KS[i][47][0], KS[i + 1][47][0], f), G.y(74) + lerp(KS[i][47][1], KS[i + 1][47][1], f) + 10];
   }
-  function drawKnot(ctx, st, seed) {
-    var bst = merge(st, {g: 1, air: 0.7, size: 0.8}), G = geo(bst), s = G.s;
+  var KNOT = {g: 1, air: 0.7, size: 0.8};
+  function drawKnot(ctx, st) {
+    var bst = merge(st, KNOT), G = geo(bst), s = G.s;
     var clip = function () { bodyPath(ctx, bst, G, 70); };
     bodyPath(ctx, bst, G, 70); ctx.fillStyle = PLASTIC; ctx.fill();
-    contents(ctx, merge(bst, {ice: 1}), G, seed, clip);
+    contents(ctx, st.stuff, G, clip);
     bodyPath(ctx, bst, G, 70); ctx.strokeStyle = EDGE; ctx.lineWidth = 2; ctx.stroke();
     shine(ctx, G);
     var k = Math.max(0, Math.min(3, st.k)), i = Math.min(2, Math.floor(k)), f = k - i, A = KS[i], B = KS[i + 1];
@@ -500,19 +483,13 @@
     var h = Math.max(0, Math.min(3, st.h)), i = Math.min(2, Math.floor(h)), f = h - i;
     return [-1, 1].map(function (sd) { var a = HS[sd][i][29], b = HS[sd][i + 1][29]; return [lerp(a[0], b[0], f), lerp(a[1], b[1], f) + 8]; });
   }
-  function drawHandles(ctx, st, seed) {
+  function drawHandles(ctx, st) {
     var x0 = CX - 102, x1 = CX + 102, y0 = 170, y1 = 356;
     var body = function () { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1 + 4, y1 - 20); ctx.quadraticCurveTo(x1 + 4, y1, x1 - 16, y1);
     ctx.lineTo(x0 + 16, y1); ctx.quadraticCurveTo(x0 - 4, y1, x0 - 4, y1 - 20); ctx.closePath(); };
     body();
     ctx.fillStyle = PLASTIC; ctx.fill();
-    var r = rng(seed);
-    for (var i = 0; i < 6; i++) {   // mangoes
-      var mx = CX - 70 + (i % 3) * 70 + (r() - 0.5) * 10, my = 300 - Math.floor(i / 3) * 62 + (r() - 0.5) * 8;
-      ctx.save(); ctx.translate(mx, my); ctx.rotate(-0.5 + r());
-      ctx.fillStyle = i % 2 ? "#F6C445" : "#F2A93B"; ctx.beginPath(); ctx.ellipse(0, 0, 38, 26, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#7BAA3A"; ctx.beginPath(); ctx.ellipse(-34, -4, 6, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    }
+    contents(ctx, st.stuff, PLAIN, function () { ctx.beginPath(); ctx.moveTo(x0, -400); ctx.lineTo(x1, -400); ctx.lineTo(x1 + 4, y1 - 20); ctx.quadraticCurveTo(x1 + 4, y1, x1 - 16, y1); ctx.lineTo(x0 + 16, y1); ctx.quadraticCurveTo(x0 - 4, y1, x0 - 4, y1 - 20); ctx.closePath(); });
     body(); ctx.strokeStyle = EDGE; ctx.lineWidth = 2; ctx.stroke();
     var h = Math.max(0, Math.min(3, st.h)), i0 = Math.min(2, Math.floor(h)), f = h - i0;
     ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -545,25 +522,14 @@
   }
 
   /* ---------- flat bags: heat seal, staple ---------- */
-  function drawFlat(ctx, st, seed) {
+  function drawFlat(ctx, st) {
     var seal = st.style === "seal", x0 = seal ? CX - 82 : CX - 92, x1 = seal ? CX + 82 : CX + 92;
     var yT = seal ? 92 : 70 + ease(Math.min(st.folds, 2) / 2) * 32, yB = 350;
     var tearY = seal ? 128 : yT + 52;
     var body = function () { rr(ctx, x0, yT, x1 - x0, yB - yT, seal ? 6 : 12); };
     var paint = function () {
       body(); ctx.fillStyle = PLASTIC; ctx.fill();
-      ctx.save(); body(); ctx.clip();
-      var r = rng(seed);
-      if (seal) { ctx.fillStyle = C.soy[0]; ctx.fillRect(x0, 178, x1 - x0, yB); ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(x0, 178, x1 - x0, 4); }
-      else {
-        for (var i = 0; i < 26; i++) {
-          var x = x0 + 14 + r() * (x1 - x0 - 28), y = 190 + r() * 150;
-          ctx.fillStyle = i % 2 ? "#E6B771" : "#D99A4E"; ctx.beginPath();
-          for (var q = 0; q < 7; q++) { var a = q / 7 * Math.PI * 2, R = 14 + r() * 9; ctx.lineTo(x + R * Math.cos(a), y + R * 0.7 * Math.sin(a)); }
-          ctx.fill();
-        }
-      }
-      ctx.restore();
+      contents(ctx, st.stuff, PLAIN, function () { if (st.seal > 0.02 || st.folds > 0.02) body(); else rr(ctx, x0, -400, x1 - x0, yB + 400, 12); });
       body(); ctx.strokeStyle = EDGE; ctx.lineWidth = 2; ctx.stroke();
       if (seal) {   // side seals and the notch
         ctx.strokeStyle = "rgba(70,76,84,.25)"; ctx.lineWidth = 1;
@@ -657,12 +623,12 @@
     else if (k === "tear") arrow(ctx, [[CX - 110, 132], [CX - 40, 118], [CX + 60, 112]], a);
   }
 
-  function drawScene(ctx, st, seed) {
-    if (st.kind === "roll") drawRoll(ctx, st, seed);
-    else if (st.kind === "knot") drawKnot(ctx, st, seed);
-    else if (st.kind === "handles") drawHandles(ctx, st, seed);
-    else if (st.kind === "flat") drawFlat(ctx, st, seed);
-    else drawBalloon(ctx, st, seed);
+  function drawScene(ctx, st) {
+    if (st.kind === "roll") drawRoll(ctx, st);
+    else if (st.kind === "knot") drawKnot(ctx, st);
+    else if (st.kind === "handles") drawHandles(ctx, st);
+    else if (st.kind === "flat") drawFlat(ctx, st);
+    else drawBalloon(ctx, st);
   }
   // where the hand takes hold of it
   function grip(st) {
@@ -691,9 +657,12 @@
     return v;
   }
   function bandAt(st, G) { var n = turnsOf(st); return [CX + lerp(120, 236, st.whirl) * G.s, lerp(G.y(ringU(n - 1)) + 4, G.y(12) + 150 * G.s, st.whirl)]; }
-  function render(ctx, st, seed, a) {
+  function riseOf(st) { return 70 * st.whirl + st.lift + 8 * st.string + (st.kind === "roll" ? 64 * Math.sin(Math.PI * st.drop) : 0) + (st.kind === "handles" ? 16 * ease(st.hand) : 0); }
+  // what it turns about when it is handled: its foot on the counter, or the hand it hangs from
+  function hubOf(st, G) { return st.kind === "handles" ? [CX, 100] : st.kind === "roll" ? [CX, 60 + ease(st.roll) * 92] : st.lift > 0 ? [CX, G.y(12)] : [CX, 354]; }
+  function render(ctx, st, a) {
     var G = geo(st), cam = st.cam || [1, CX, 200, CX, 200], balloon = st.kind === "balloon";
-    var rise = 70 * st.whirl + st.lift + 8 * st.string + (st.kind === "roll" ? 64 * Math.sin(Math.PI * st.drop) : 0);
+    var rise = riseOf(st), hub = hubOf(st, G);
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#FBF6EC"; ctx.fillRect(0, 0, W, H);
     ctx.save(); ctx.translate(cam[3], cam[4]); ctx.scale(cam[0], cam[0]); ctx.translate(-cam[1], -cam[2]);
@@ -707,13 +676,14 @@
     if (st.kind === "knot") { var WAY = [-1.57, -2.85, -0.75, -1.3], k0 = Math.min(2, Math.floor(st.k)); way = lerp(WAY[k0], WAY[k0 + 1], st.k - k0); }
     hs = balloon ? handsOn(st, G) : ends ? ends.map(function (p, i) { return [p, i ? -0.62 : -2.52, st.hand]; }) : [[at, way === undefined ? -1.3 : way, st.hand]];
     ctx.save(); ctx.translate(0, -rise);
+    if (st.rock) { ctx.translate(hub[0], hub[1]); ctx.rotate(st.rock); ctx.translate(-hub[0], -hub[1]); }
     hs.forEach(function (h) { hand(ctx, h[0], h[1], h[2], false); });
     var sw = balloon && st.whirl > 0 ? swingOf(st) : null, ba = balloon ? bandAt(st, G) : null, near = sw && Math.sin(sw.a) > 0;
     if (near) elastic(ctx, st, G, ba, st.hands.band);
     ctx.save();
     if (sw) { ctx.translate(CX, G.y(12)); ctx.rotate(sw.a); ctx.scale(1, sw.f); ctx.translate(-CX, -G.y(12)); }
-    if (st.scis > 0.02) { ctx.save(); ctx.translate(0, rise); blade(ctx, st, -1); ctx.restore(); }
-    drawScene(ctx, st, seed);
+    if (st.scis > 0.02) { ctx.save(); if (st.rock) { ctx.translate(hub[0], hub[1]); ctx.rotate(-st.rock); ctx.translate(-hub[0], -hub[1]); } ctx.translate(0, rise); blade(ctx, st, -1); ctx.restore(); }
+    drawScene(ctx, st);
     ctx.restore();
     if (balloon && !near) elastic(ctx, st, G, ba, st.hands.band);
     hs.forEach(function (h) { hand(ctx, h[0], h[1], h[2], true); });
@@ -770,19 +740,38 @@
     });
     function camera(st, c) {
       var G = geo(st), s = G.s;
-      return c === 1 ? [1.5 / s, CX, G.y(50), CX, 190] : c === 2 ? [0.52 / s, CX, G.y(12) - 70, CX, 186] : c === 3 ? [1.9, CX + 70, 300, CX - 20, 210] : [1, CX, 200, CX, 200];
+      return c === 1 ? [1.22 / s, CX, G.y(50), CX, 166] : c === 2 ? [0.52 / s, CX, G.y(12) - 70, CX, 186] : c === 3 ? [1.9, CX + 70, 300, CX - 20, 210] : [1, CX, 200, CX, 200];
     }
     function holding(st, k, p) {   // hands come and go at the ends of a step and hold on through the middle
       var b = rest[k], f = k && steps[k].ms ? rest[k - 1] : NONE, inn = clamp(p * 7), out = clamp((1 - p) * 7), H = {}, spin = whirls(k);
       KEYS.forEach(function (q) { H[q] = needs[k][q] ? (p < 0.5 ? lerp(f[q], 1, inn) : lerp(b[q], 1, out)) : lerp(f[q], b[q], inn); });
       st.hands = H; st.hand = H.hand; st.held = H.band; st.grab = needs[k].grab || (k ? needs[k - 1].grab : "");
+      // a bag that is being worked on does not stand still
+      var busy = tie.kind === "handles" || tie.kind === "knot" ? H.hand : tie.kind === "balloon" ? (spin ? 0 : Math.max(H.loop, 0.6 * H.sides)) : tie.kind === "roll" ? H.hand : ch(k, "tear") ? Math.sin(Math.PI * Math.min(1, p * 1.15)) : 0, t = p * (steps[k].ms || 0) / 1000;
+      st.rock = busy * (tie.kind === "flat" ? 0.05 * Math.sin(t * 7) : tie.kind === "handles" ? 0.12 * Math.sin(t * 5.2) : tie.kind === "knot" ? 0.04 * Math.sin(t * 6) : tie.kind === "roll" ? 0.15 * Math.sin(t * 6.5) : 0.042 * Math.sin(t * 5)) + (st.lift > 0 ? 0.05 * Math.sin(Math.PI * 2 * p) * Math.min(1, st.lift / 20) * (1 - st.scis) : 0);
       st.whirl = spin ? ease(Math.min(inn, out)) : 0;
       st.orbit = spin ? (st.wraps - froms[k].wraps) / (states[k].wraps - froms[k].wraps) * Math.round(states[k].wraps - froms[k].wraps) : 0;
       var c1 = camera(st, needs[k].cam), c0 = k && steps[k].ms ? camera(st, needs[k - 1].cam % 2 ? needs[k - 1].cam : 0) : c1, ms = steps[k].ms || 1, e = ease(clamp(p * ms / 600));
       if (spin && (1 - p) * ms < 700) { c0 = camera(st, 0); e = ease(clamp((1 - p) * ms / 700)); }   // the far view is for the swing; come back in when it is over
       st.cam = c0.map(function (v, i) { return i ? lerp(v, c1[i], e) : Math.exp(lerp(Math.log(v), Math.log(c1[0]), e)); });
     }
-    var cur = 0, t0 = 0, playing = false, visible = false, userPaused = false, hands = null, holdUntil = 0, dpr = 1, dirty = true;
+    /* the contents run on their own clock, so they go on moving after the hands have stopped */
+    var what = {knot: "ice", roll: "rice", handles: "fruit"}[tie.kind] || (tie.kind === "flat" ? (base.style === "seal" ? "soy" : "crackling") : base.contents === "tea" || base.ice > 0.5 ? "tea" : base.contents);
+    var stuff = new window.KNOTS_STUFF(what, seed), mini = tie.steps.some(function (q, k) { return states[k].piggy > 0; }) ? new window.KNOTS_STUFF("namplaprik", 11) : null, drawn = -1, last = 0, filled = -1;
+    function carry(st, dt) {
+      var G = geo(st.kind === "knot" ? merge(st, KNOT) : st), bag = st.kind === "balloon" || st.kind === "knot", sh = inside(st.kind === "knot" ? merge(st, KNOT) : st), y = -riseOf(st), hub = hubOf(st, G), sw = st.whirl > 0 ? swingOf(st) : null;
+      var m = sw ? {x: CX, y: G.y(12) + y, a: sw.a, px: 0, pu: 12, s: G.s} : {x: hub[0], y: hub[1] + y, a: st.rock, px: 0, pu: bag ? (hub[1] - G.top) / G.s : hub[1], s: bag ? G.s : 1};
+      stuff.drain = st.pour > 0.02 && st.pour < 0.98 ? [foot(st)[3][0] - 6, 320] : null;
+      if (filled >= 0 && !(st.g > 0.5 && st.kind === "balloon")) stuff.pour(sh); else if (filled >= 0) stuff.settle(sh, m);
+      filled = -1; stuff.step(sh, m, dt);
+      stuff.body.forEach(function (b) { if (b.out) b.fell += dt; else if (stuff.drain && Math.hypot(b.x - stuff.drain[0], b.u - stuff.drain[1]) < 17) { b.out = true; b.fell = 0; } });
+      if (mini && st.piggy > 0.02) {
+        var q = miniAt(st, G), o = swing(st, G, [q.x, q.top]), mst = merge(DEF, MINI);
+        mini.step(inside(mst), {x: o[0], y: o[1] + y, a: q.a + (sw ? sw.a : st.rock), px: 0, pu: 0, s: q.s}, dt);
+      }
+      st.stuff = stuff; st.mini = mini;
+    }
+    var cur = 0, t0 = 0, playing = false, visible = false, near = !("IntersectionObserver" in window), userPaused = false, hands = null, holdUntil = 0, dpr = 1, dirty = true;
     function size() {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       var w = cv.clientWidth || W; cv.width = Math.round(w * dpr); cv.height = Math.round(w * H / W * dpr);
@@ -790,6 +779,7 @@
     }
     function show(k, animate, told) {
       if (hands && !told) hands(k);
+      if (animate && !REDUCED && !steps[k].ms && steps[k].p === "make") { filled = k; drawn = k; }   // the shop fills it
       cur = k; t0 = performance.now(); holdUntil = 0;
       if (!animate) t0 -= 1e6;
       cap.textContent = steps[k].t; cnt.textContent = (k + 1) + " / " + n;
@@ -800,18 +790,21 @@
       chips.forEach(function (c) { c.setAttribute("aria-pressed", c.getAttribute("data-phase") === steps[k].p ? "true" : "false"); });
       dirty = true;
     }
-    function draw(k, p) {
+    function draw(k, p, dt) {
       var st = mix(froms[k], states[k], ease(clamp(p * 1.16 - 0.08)));
       st.kind = tie.kind; holding(st, k, p);
-      render(ctx, st, seed, Math.min(1, p * 3));
+      if (k !== drawn && (k !== drawn + 1 || !steps[k].ms)) { stuff.put = false; if (mini) mini.put = false; }
+      drawn = k; carry(st, dt || 0);
+      render(ctx, st, Math.min(1, p * 3));
     }
     function frame(now) {
-      if (hands || !dirty && !playing) return;
+      if (hands || !near || !dirty && !playing) { last = now; return; }
+      var dt = Math.min(0.1, (now - last) / 1000); last = now;
       var ms = Math.max(1, steps[cur].ms), p = clamp((now - t0) / ms);
-      draw(cur, p);
-      dirty = p < 1;
+      draw(cur, p, REDUCED ? 0 : dt);
+      dirty = p < 1 || !REDUCED && (stuff.awake() || mini && mini.awake());
       if (playing && p >= 1) {
-        if (!holdUntil) holdUntil = now + (cur === n - 1 ? 2600 : 1100);
+        if (!holdUntil) holdUntil = now + (cur === n - 1 ? 2600 : !steps[cur].ms && steps[cur].p === "make" ? 2300 : 1100);
         else if (now >= holdUntil) show(cur === n - 1 ? 0 : cur + 1, true);
       }
     }
@@ -837,6 +830,7 @@
     };
     return {
       frame: frame, size: size, el: el,
+      close: function (v) { near = v; dirty = true; },
       vis: function (v) { visible = v; if (v && !hands && !userPaused && !REDUCED && !playing) setPlay(true); if (!v && playing) setPlay(false); }
     };
   }
@@ -850,7 +844,10 @@
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { players.forEach(function (p) { if (p.el === e.target) p.vis(e.isIntersecting); }); });
     }, {threshold: 0.45});
-    players.forEach(function (p) { io.observe(p.el); });
+    var by = new IntersectionObserver(function (es) {   // nothing is worked out for a bag that is off the screen
+      es.forEach(function (e) { players.forEach(function (p) { if (p.el === e.target) p.close(e.isIntersecting); }); });
+    }, {rootMargin: "300px"});
+    players.forEach(function (p) { io.observe(p.el); by.observe(p.el); });
   }
   var rz;
   addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { players.forEach(function (p) { p.size(); }); }, 120); });

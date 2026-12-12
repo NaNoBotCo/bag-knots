@@ -60,12 +60,9 @@
   }
 
   function Sack() {
-    var seed = 77, rnd = function () { seed = (seed * 16645 + 10139) % 65536; return seed / 65536; };
-    var cols = [[179, 18, 31], [46, 125, 50], [244, 227, 181]];
     this.lean = this.leanV = this.slosh = this.sloshV = this.squash = this.squashV = this.t = this.hung = this.rise = 0;
     this.band = "tied"; this.loop = V(CX, TOP + 66); this.coil = V(CX, TOP + 72); this.slack = 0; this.snap = 1;
-    this.angle = this.omega = this.curryA = this.curryW = 0; this.bits = [];
-    for (var j = 0; j < 46; j++) this.bits.push({a: rnd() * TAU, u: rnd(), d: 0.72 + rnd() * 0.22, r: 2.5 + rnd() * 2.6, kind: j % 3, col: cols[j % 3], rot: (rnd() - 0.5) * 2.4});
+    this.angle = 0; this.stuff = new window.KNOTS_STUFF("curry", 77); this.stuff.warm = 9;   // hot curry turns over by itself
   }
   Sack.prototype = {
     // a point of the bag: offset from the middle, height u. Standing, its foot stays and the top leans; hanging, the top stays and the foot swings.
@@ -74,15 +71,20 @@
       var sway = this.lean * lerp(up * up, -(1 - up), this.hung), y = TOP + 324 - (324 - u) * (1 - this.squash * 0.06) - this.rise;
       return V(CX + dx * k + sway, y - 8 * tight(s) * this.hung * clamp((u - 40) / 48, 0, 1));
     },
-    step: function (leanTo, turned, dt) {   // the bag swings, and the curry answers late
+    step: function (leanTo, turned, dt) {   // the bag sways; slosh is what hangs from its neck
       var before = this.leanV, q;
-      this.t += dt; this.omega = (turned - this.angle) / max(0.001, dt); this.angle = turned;
-      this.curryW += (this.omega - this.curryW) * (1 - exp(-2.6 * dt)); this.curryA += this.curryW * dt;
+      this.t += dt; this.angle = turned;
       q = spring(this.lean, this.leanV, leanTo, 120, 7, dt); this.lean = clamp(q[0], -40, 40); this.leanV = q[1];
       this.sloshV -= (this.leanV - before) * 0.02;
       q = spring(this.slosh, this.sloshV, 0, 46, 1.7, dt); this.slosh = clamp(q[0], -0.7, 0.7); this.sloshV = q[1];
       q = spring(this.squash, this.squashV, 0, 190, 9, dt); this.squash = q[0]; this.squashV = q[1];
     },
+    // the curry rides along: swung is how far the bag has gone round the hand that holds it, slid how far it is along the counter
+    carry: function (s, swung, slid, dt) {
+      this.stuff.step({half: function (u) { return wAt(u, s) / 2 - 1; }, top: 38 * ease(s.g), floor: 321, level: level(s)},
+        {x: CX + (swung ? 0 : this.lean * 0.9) + (slid || 0), y: -this.rise + this.squash * 26, a: -(swung || 0) - (swung ? 0 : this.lean * 0.0022), px: 0, pu: 12, s: 1}, dt);
+    },
+    push: function (p, dx, dy, r) { this.stuff.push(p.x - CX, p.y - TOP + this.rise, dx, dy, r); },
     body: function (s) {
       var v = [], u, i, w = wAt(290, s) / 2;
       // it stands on its seam, and the seam's two ends poke out as corners
@@ -101,27 +103,8 @@
       return v;
     },
     contents: function (c, s, outline) {
-      var me = this, lv = level(s), half = wAt(lv, s) / 2, climb = clamp(this.curryW * this.curryW * 0.22, 0, 30), v = [], i;
-      c.save(); trace(c, outline, true); c.clip();
-      for (i = 0; i <= 24; i++) {
-        var x = -140 + 280 * i / 24, q = clamp(x / half, -1, 1), p = this.pt(x, lv, s);
-        var wave = this.slosh * 0.30 * x + 2.4 * sin(x * 0.045 + this.t * 2.2) * (0.2 + min(1.6, abs(this.sloshV) * 1.6));
-        v.push(V(p.x, p.y + wave - climb * (q * q - 0.5)));
-      }
-      var y0 = this.pt(0, lv, s).y, f = c.createLinearGradient(0, y0, 0, y0 + 156);
-      f.addColorStop(0, "rgb(236,116,44)"); f.addColorStop(0.35, "rgb(224,96,31)"); f.addColorStop(1, "rgb(186,66,16)");
-      fill(c, v.concat([V(CX + 190, 420), V(CX - 190, 420)]), f);
-      line(c, v, rgb(255, 214, 150, 0.745), 5);
-      this.bits.forEach(function (b) {
-        var a = b.a + me.curryA, n = cos(a);
-        if (n <= 0.05) return;   // the curry hides what is at the back
-        var u = lv + 16 + b.u * (306 - lv), q = sin(a) * b.d, p = me.pt(q * wAt(u, s) / 2, u, s);
-        var y = p.y + me.slosh * 22 * q * (1 - b.u) - climb * (q * q - 0.5) * (1 - b.u);
-        c.fillStyle = rgb(b.col[0], b.col[1], b.col[2], min(1, n * 2.4)); c.beginPath();
-        if (b.kind === 0) { c.save(); c.translate(p.x, y); c.scale(0.3 + 0.7 * n, 1); c.rotate(b.rot); c.ellipse(0, 0, 9, 4, 0, 0, TAU); c.restore(); }
-        else c.ellipse(p.x, y, b.r * (0.4 + 0.6 * n), b.r, 0, 0, TAU);
-        c.fill();
-      });
+      var me = this; c.save(); trace(c, outline, true); c.clip();
+      this.stuff.draw(c, function (x, u) { var p = me.pt(x, u, s); return [p.x, p.y]; }, 1);
       soft(c, outline, 90, 24, 10, 0.275, 20, 16);
       c.restore();
     },
@@ -238,14 +221,14 @@
     this.over = false; this.coilV = 0; this.orbit = this.spin = this.aim = 0; this.way = 1; this.toward = false;
     this.band = TABLE; this.bandV = V(0, 0); this.bandAt = "neck"; this.idle = 0; this.sack = new Sack();
     this.l = {at: V(CX, TOP + 108), way: LEFT, on: 0, stick: 0, job: ""}; this.r = {at: REST, way: 0, on: 0, stick: 0, job: ""};
-    this.cam = this.view();
+    this.cam = this.view(); this.sack.carry(this.shown, 0, 0, 0);
   }
   Tie.prototype = {
     pinchAt: function () { return this.sack.pt(0, 12, this.shown); },
     view: function () {
       var n = this.at;
       if (n === 7) return {k: 0.5, w: V(CX, TOP + 12 - 60), s: V(240, 180)};
-      if (n <= 2 || n >= 8) return {k: 1.5, w: V(CX, 80), s: V(240, 190)};
+      if (n <= 2 || n >= 8) return {k: 1.22, w: V(CX, 80), s: V(240, 166)};   // the knot up close, and the food under it
       return {k: 1, w: V(CX, 200), s: V(240, 200)};
     },
     toScreen: function (p) { return add(this.cam.s, sub(p, this.cam.w), this.cam.k); },
@@ -335,7 +318,7 @@
       this.goal = -1; k.band = "wind"; this.arrive(n); this.shown = copy(S[n]);
       k.slack = k.snap = 1; k.loop = n === 1 ? OVER[0] : REST;
       if (n >= 3 && n <= 6) { this.bandAt = "table"; this.band = TABLE; }
-      k.curryW = k.slosh = k.angle = 0; this.cam = this.view(); this.l.on = this.r.on = 0;
+      k.slosh = k.angle = 0; k.stuff.put = false; this.cam = this.view(); this.l.on = this.r.on = 0;
     },
     jump: function (n) {   // the page asks for step n
       this.held = false; this.grab = ""; this.idle = 0; this.said(n);
@@ -385,7 +368,7 @@
       else if (g === "gather") this.p = clamp((this.start.x < CX ? off.x : -off.x) / 62, 0, 1);
       else if (g === "band") { this.band = p; if (near(p, V(CX, TOP + 78), 46)) { this.let(); this.hook(); } }
       else if (g === "lock") this.p = clamp(-off.y / 84, 0, 1) * 0.5;
-      else if (g === "poke") { var m = p.x - this.last.x; k.leanV += m * 2; k.sloshV += m * 0.02; }
+      else if (g === "poke") { var m = sub(p, this.last); k.leanV += m.x * 2; k.push(p, m.x * 22, m.y * 22, 46); }   // through the plastic, the finger moves what is inside
     },
     move: function (q) {
       if (!this.held) return;
@@ -407,7 +390,7 @@
       else if (g === "open" || g === "gather" || g === "lock") this.auto = this.p >= (g === "lock" ? 0.24 : 0.42) ? 2.4 : -4;
       else if (g === "poke" && near(this.ptr, this.start, 8)) {
         if (this.at === 4 && this.ptr.y > 110) this.arrive(5);
-        else { k.squashV += 7; k.sloshV += this.ptr.x < CX ? 2 : -2; }
+        else { k.squashV += 7; k.leanV += this.ptr.x < CX ? 40 : -40; k.push(this.ptr, 0, 0, 70); }
       }
     },
 
@@ -426,17 +409,17 @@
       if (hop === 4) this.shown.air = this.from.air * (1 - clamp(this.p * 2, 0, 1));
     },
     swinging: function (dt) {
-      var full = SWINGS * TAU, before = this.spin;
+      var full = SWINGS * TAU;
       if (this.grab === "swing") {   // the bag follows the finger round, with its weight behind it
         this.spin = clamp(this.spin + ((this.aim - this.orbit) * 130 - this.spin * 15) * dt, -16, 16);
         if (abs(this.orbit) > TAU * 1.1) { this.toward = true; this.way = this.orbit < 0 ? -1 : 1; this.let(); }
       } else if (this.toward) this.spin += (this.way * min(10.5, Math.sqrt(32 * max(0, full - this.way * this.orbit)) + 0.3) - this.spin) * (1 - exp(-7 * dt));
       else this.spin += (-34 * sin(this.orbit) - 1.3 * this.spin) * dt;   // let go too soon and it hangs there, swinging
-      this.orbit += this.spin * dt; this.sack.sloshV -= (this.spin - before) * 0.05;
+      this.orbit += this.spin * dt;
       var done = clamp(abs(this.orbit) / full, 0, 1);
       this.shown.wraps = 0.3 + 3.7 * done; this.shown.turn = 3 * done;
       if (!this.toward && !this.grab && abs(this.orbit) < 0.004 && abs(this.spin) < 0.02) this.orbit = this.spin = 0;
-      if (this.toward && full - this.way * this.orbit < 0.02) { this.sack.sloshV += 0.6; this.arrive(8); this.from = copy(this.shown); }
+      if (this.toward && full - this.way * this.orbit < 0.02) { this.arrive(8); this.from = copy(this.shown); }
     },
     follow: function (h, job, at, way, dt) {
       if (job) {
@@ -465,12 +448,11 @@
       dt = min(dt, 1 / 24); this.idle += dt;
       var k = this.sack, hop, n;
       if (this.swap > 0) {
-        var was = this.slide, before = this.swap;
+        var before = this.swap;
         this.swap += dt * 2.4;
-        if (before < 1 && this.swap >= 1) { this.rest(this.swapTo); was = 560; }
+        if (before < 1 && this.swap >= 1) { this.rest(this.swapTo); }
         if (this.swap >= 2) { this.swap = this.slide = 0; if (this.swapTo !== this.at) this.rest(this.swapTo); this.idle = 0; }
         else this.slide = this.swap < 1 ? -560 * this.swap * this.swap : 560 * (2 - this.swap) * (2 - this.swap);
-        if (abs(this.slide - was) < 200) k.sloshV -= (this.slide - was) * 0.0012;
       } else if (this.auto) {
         hop = after(this.at);
         if (hop === 8) { this.auto = 0; this.toward = true; this.way = 1; }
@@ -510,6 +492,7 @@
       if (this.held && this.grab !== "swing" && abs(to.k / this.cam.k - 1) > 0.002) { this.ptr = this.toWorld(this.raw); this.moved(); }   // the view is still moving under the finger
       k.step(this.held && this.grab === "poke" && this.start.y > 120 && n !== 7 ? clamp((this.ptr.x - this.start.x) * 0.35, -34, 34)
         : k.band === "loop" ? (k.loop.x - CX) * 0.05 : this.grab === "coil" ? (k.coil.x - CX) * 0.3 : 0, 0, dt);
+      k.carry(this.shown, this.orbit, this.slide, dt);
     }
   };
   Tie.prototype.exit = Tie.prototype.up;
@@ -538,7 +521,7 @@
     this.faces = ["nan", "beer"].map(function (w, i) { return {who: w, look: V(800, 560), at: V(0, 0), blink: 0, next: i ? 2.3 : 1.2, lean: 0, leanV: 0}; });
     this.sack = new Sack(); this.ropes = [new Rope(-1), new Rope(1)]; this.flecks = [];
     this.scis = HOME; this.jaw = 1; this.snip = 0; this.held = false; this.grab = ""; this.start = this.off = V(0, 0); this.ptr = this.last = V(800, 560);
-    this.seen = 10; this.target = this.aimed = null; this.joy = this.t = this.quiet = this.count = 0; this.seed = 4711;
+    this.sack.carry(BAG, 0, 0, 0); this.seen = 10; this.target = this.aimed = null; this.joy = this.t = this.quiet = this.count = 0; this.seed = 4711;
   }
   Hero.prototype = {
     rnd: function () { this.seed = (this.seed * 16645 + 10139) % 65536; return this.seed / 65536; },
@@ -654,9 +637,10 @@
       if (this.target) return;
       if (this.onScissors(p)) { this.grab = "scissors"; this.off = sub(this.scis, p); this.snip = 0.6; return; }
       for (var j = 0; j < 2; j++) for (var r = this.ropes[j], i = 2; r.cut < 0 && i < N; i++) if (near(r.p[i], p, 42.4)) { this.flyTo(r, r.p[r.side > 0 ? min(i, 5) : i]); return; }
-      if (abs(p.x - 800) < 170 && p.y > 440 && p.y < 810) { this.grab = "bag"; this.sack.squashV += 8; this.sack.sloshV += p.x < 800 ? 2 : -2; }
+      if (abs(p.x - 800) < 170 && p.y > 440 && p.y < 810) { this.grab = "bag"; this.sack.squashV += 8; this.sack.push(this.inBag(p), 0, 0, 70); }
     },
-    move: function (p) { this.ptr = p; this.seen = 0; },
+    inBag: function (p) { return V((p.x - 800) / Z + 240, (p.y - HTOP) / Z + 30); },
+    move: function (p) { if (this.grab === "bag") this.sack.push(this.inBag(p), (p.x - this.ptr.x) * 14, (p.y - this.ptr.y) * 14, 46); this.ptr = p; this.seen = 0; },
     up: function () {
       if (this.grab === "scissors") {
         if (near(this.ptr, this.start, 10)) {   // a tap: they go and cut by themselves
@@ -702,7 +686,7 @@
       } else if (this.count === 0 && this.quiet > 3.2) { this.snip = 1; this.quiet = 0; }   // a snip in the air, to show they work
       this.snip = max(0, this.snip - dt * 2.6);
       this.jaw += ((!g && !T && this.snip <= 0 ? 0.5 : 1 - sin(Math.PI * min(1, this.snip * 1.2))) - this.jaw) * (1 - exp(-30 * dt));
-      this.sack.step(this.grab === "bag" ? clamp((this.ptr.x - this.start.x) * 0.2, -26, 26) : 0, 6 * Math.PI, dt);
+      this.sack.step(this.grab === "bag" ? clamp((this.ptr.x - this.start.x) * 0.2, -26, 26) : 0, 6 * Math.PI, dt); this.sack.carry(BAG, 0, 0, dt);
 
       this.ropes.forEach(function (r) {
         me.ropeStep(r, dt);
