@@ -6,6 +6,7 @@ https://nanobotco.github.io/bag-knots/ · https://nanobotco.github.io/bag-knots/
 
 - `tools/ties.py` holds every tie: keyframes for the drawing plus each step's words in English and Thai.
 - `tools/art.py` draws the pictures (NaN and Beer from the Facebook avatar scripts in `tools/cast/`); `tools/build.py` writes the pages; `tools/card.py` the share card.
+- `docs/stuff.js` moves what is in the bags: sauce that sloshes, herbs and ice carried along in it, mangoes, rice and crackling that fall, tumble and settle. The films and both scenes use it.
 - `docs/app.js` draws each tie on a canvas. Test hook: `?s=<n>` shows every tie at step n.
 
     python3 tools/art.py && python3 tools/build.py && python3 tools/card.py
