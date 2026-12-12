@@ -29,7 +29,7 @@ U = {
         "nav": [("band", "Rubber band"), ("plain", "No band"), ("scissors", "Scissors"), ("sauces", "Sauces"), ("sources", "Sources")],
         "play": "Play", "pause": "Pause", "mine": "Your turn",
         "above": "That was above the band: the tip came off and the bag is still shut. Cut lower.",
-        "tries": ["Your turn: pull the mouth shut.", "Drag across the neck to twist it.", "Bring the band to the neck.", "Wind it round and round.", "Pull the last turn up over the tip, and let go.", "Tied. Open it: roll the band up off the tip, or pick up the scissors.", "Unwind it.", "Untwist the neck.", "Open. Tap the bag to tie it again.", "Scissors to the neck, under the band.", "", "", "Open. Tap the bag to tie it again."],
+        "tries": ["Your turn: pull the mouth shut.", "Spin the bag. The neck twists by itself.", "Bring the band to the neck.", "The finger holds the band. Spin the bag to wind it on.", "Pull the last turn up over the tip, and let go.", "Tied. Open it: roll the band up off the tip, or pick up the scissors.", "Spin the bag back the other way. The band comes off.", "Keep going until the neck is straight.", "Open. Tap the bag to tie it again.", "Scissors to the neck, under the band.", "", "", "Open. Tap the bag to tie it again."],
         "make": "Make", "hand": "By hand", "scis": "Scissors",
         "open": [
             ("nan", "Today we cut the ribbon on… the bag knot!"),
@@ -79,7 +79,7 @@ U = {
         "nav": [("band", "หนังยาง"), ("plain", "ไม่ใช้ยาง"), ("scissors", "กรรไกร"), ("sauces", "น้ำจิ้ม"), ("sources", "ที่มา")],
         "play": "เล่น", "pause": "หยุด", "mine": "ลองมัดเอง",
         "above": "เมื่อกี้ตัดเหนือยาง ปลายหลุดไปแล้วแต่ถุงยังปิดอยู่ ตัดต่ำลงมาอีก",
-        "tries": ["ลองมัดเอง รวบปากถุงเข้าหากัน", "ลากนิ้วขวางคอถุงเพื่อบิด", "ดึงหนังยางมาที่คอถุง", "พันวนไปรอบๆ", "ดึงยางรอบสุดท้ายขึ้นข้ามปลายถุง แล้วปล่อย", "มัดแล้ว ทีนี้แกะ รูดยางขึ้นออกทางปลายถุง หรือหยิบกรรไกร", "คลายยางออก", "คลายเกลียวคอถุง", "เปิดแล้ว แตะถุงเพื่อมัดใหม่", "เลื่อนกรรไกรไปที่คอถุง ใต้ยาง", "", "", "เปิดแล้ว แตะถุงเพื่อมัดใหม่"],
+        "tries": ["ลองมัดเอง รวบปากถุงเข้าหากัน", "หมุนถุง คอถุงจะบิดเอง", "ดึงหนังยางมาที่คอถุง", "นิ้วจับยางไว้ หมุนถุงให้ยางพันเข้าไป", "ดึงยางรอบสุดท้ายขึ้นข้ามปลายถุง แล้วปล่อย", "มัดแล้ว ทีนี้แกะ รูดยางขึ้นออกทางปลายถุง หรือหยิบกรรไกร", "หมุนถุงกลับทาง ยางจะคลายออก", "หมุนต่อจนคอถุงตรง", "เปิดแล้ว แตะถุงเพื่อมัดใหม่", "เลื่อนกรรไกรไปที่คอถุง ใต้ยาง", "", "", "เปิดแล้ว แตะถุงเพื่อมัดใหม่"],
         "make": "มัด", "hand": "แกะมือ", "scis": "กรรไกร",
         "open": [
             ("nan", "วันนี้เราตัดริบบิ้นเปิด… ปมถุง!"),

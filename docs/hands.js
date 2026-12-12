@@ -60,7 +60,8 @@
       }
       step.on(function () { if (on) { film.sync(step.value); say(); } });
       note.on(function () { if (on) say(); });
-      hold(cv, function (x, y) { return y < 0.5; });
+      // turning the bag takes the belly of it; the strip under it still scrolls the page
+      hold(cv, function (x, y) { return y < ([1, 3, 6, 7].indexOf(step.value) < 0 ? 0.5 : 0.78); });
       mine.addEventListener("click", function () { hands(true); go.value = 0; });
       card.querySelector(".play").addEventListener("click", function () { if (on) hands(false); }, true);
       card.classList.add("can"); hands(true); film.sync(0); done();
