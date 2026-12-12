@@ -128,11 +128,31 @@ def scissors(x, y, ang, L=360, open_deg=16, gold=True):
     return "".join(o)
 
 
-def ribbon(x0, x1, y, sag=30, w=26):
-    pts_top = [(x0 + (x1 - x0) * t, y + sag * math.sin(math.pi * t) + 6 * math.sin(t * 18)) for t in [i / 40 for i in range(41)]]
+def ribbon(x0, y0, x1, y1, sag=30, w=26):
+    """A ribbon hanging between two points that hold it."""
+    pts_top = [(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + sag * 4 * t * (1 - t) - w / 2) for t in [i / 40 for i in range(41)]]
     pts_bot = [(px, py + w) for px, py in pts_top]
     return (f'<polygon points="{P(pts_top + pts_bot[::-1])}" fill="#C8102E"/>'
             f'<polyline points="{P([(px, py + 5) for px, py in pts_top])}" fill="none" stroke="#F26B6B" stroke-width="3" opacity=".7"/>')
+
+
+def holding(x, y, ang, f=1.0, open_deg=26):
+    """NaN's arm and hand on the scissors' handles, as docs/motion.js draws them."""
+    skin, dark = "#E6AE86", "#CF9068"
+
+    def line(pts, w):
+        d = "M" + " L".join(f"{a} {b}" for a, b in pts)
+        return "".join(f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{k}" stroke-linecap="round" stroke-linejoin="round"/>' for c, k in ((dark, w + 4), (skin, w)))
+    a, h = math.radians(ang), open_deg / 2
+    hx, hy = x - 112 * f * math.cos(a), y - 112 * f * math.sin(a)
+    back = (f'<path d="M{hx + 4 * f:.0f} {hy + 60 * f:.0f} L{hx + 10 * f:.0f} {800 * f:.0f}" stroke="#9E1B2C" stroke-width="{64 * f:.0f}" fill="none"/>'
+            f'<path d="M{hx - 26 * f:.0f} {hy + 58 * f:.0f} L{hx + 34 * f:.0f} {hy + 56 * f:.0f}" stroke="#D6A42C" stroke-width="{13 * f:.0f}" stroke-linecap="round"/>')
+    g = f'<g transform="translate({x:.1f} {y:.1f}) rotate({ang}) scale({f:.3f})">'
+    palm = g + line([(-134, -24), (-134, 24)], 58) + "</g>"
+    top = (g + f'<g transform="rotate({-h})">' + line([(-122, -26), (-104, -60), (-100, -78)], 22) + "</g>"
+           + f'<g transform="rotate({h})">' + "".join(line([(-136 + j * 22, 30), (-132 + j * 20, 66)], 19) for j in range(3)) + "</g>"
+           + line([(-66, 30), (-60, 52)], 18) + "</g>")
+    return back + palm, top
 
 
 def bow(cx, cy, s=1.0):
@@ -223,11 +243,13 @@ def scene(W=1600, H=900, title=False):
     o.append(bag(cx, top, s, "#E0601F", ("#B3121F", "#2E7D32", "#F4E3B5"), level=150, uid="hero", seed=3))
     # the ribbon, tied on the neck with a bow
     ny = top + 62 * s
-    o.append(ribbon(W * .27, cx - 10, ny - 10, sag=26, w=22 * H / 900))
-    o.append(ribbon(cx + 10, W * .73, ny - 10, sag=26, w=22 * H / 900))
+    f = H / 900
+    o.append(ribbon(-50, 205 * f, cx - 10, ny - 4, sag=42 * f, w=22 * f))
+    o.append(ribbon(cx + 10, ny - 4, W + 50, 205 * f, sag=42 * f, w=22 * f))
     o.append(bow(cx, ny, 0.9 * H / 900))
     # NaN's scissors aimed at the ribbon; the egg and the krapow on the counter
-    o.append(scissors(W * .3, ny + 230 * H / 900, -52, L=300 * H / 900, open_deg=26))
+    hand, fingers = holding(W * .285, 634 * f, -52, f)
+    o.append(hand + scissors(W * .285, 634 * f, -52, L=300 * f, open_deg=26) + fingers)
     o.append(onsen_egg(W * .3, cy - 6, 0.95 * H / 900))
     o.append(krapow_box(W * .7, cy + 4, 0.95 * H / 900))
     # a prik nam pla baggie beside the box

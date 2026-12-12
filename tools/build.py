@@ -24,20 +24,23 @@ WHO = {"nan": ("NaN", "แนน"), "beer": ("Beer", "เบียร์")}
 U = {
     "en": {
         "title": "Bag Knots", "other_title": "มัดถุง", "lang_this": "EN", "lang_other": "ไทย",
-        "desc": "Every way a Thai shop ties a bag shut, drawn step by step, and how to get each one open: by hand, or with scissors cut in the right place. With NaN and Beer.",
+        "desc": "How to get a Thai takeaway bag open by hand, drawn step by step, and how the shop tied it. With NaN and Beer.",
         "kicker": "NaN & Beer · grand opening",
-        "lede": "Every way a Thai shop ties a bag shut, drawn step by step, and how to get each one open: by hand, or with scissors, cut in the right place.",
-        "nav": [("band", "Rubber band"), ("plain", "No band"), ("scissors", "Scissors"), ("sauces", "Sauces"), ("sources", "Sources")],
-        "play": "Play", "pause": "Pause", "make": "Make", "hand": "By hand", "scis": "Scissors",
+        "lede": "How to get a Thai takeaway bag open by hand, drawn step by step, and how the shop tied it in the first place.",
+        "nav": [("band", "Rubber band"), ("plain", "No band"), ("byhand", "By hand"), ("sauces", "Sauces"), ("sources", "Sources")],
+        "play": "Play", "pause": "Pause", "mine": "Your turn",
+        "tries": ["Your turn. Pinch the strand that crosses the others, and pull it out.", "Now take it up and over the mouth, and let go.", "Slack. Lift the rest up and off.", "Pull the mouth open.", "Open. Tap the bag to tie it up again.", "Pull the mouth shut.", "Bring the band to the neck.", "Swing the bag round. The band winds on.", "Stretch the last loop up over the mouth.", "Tied. Now get it open: pull out the strand that crosses the others."],
+        "hand": "Untie", "make": "Tie", "scis": "Snip a corner", "hand_flat": "Open", "make_flat": "Close",
         "open": [
             ("nan", "Today we cut the ribbon on… the bag knot!"),
             ("beer", "Every knot. Every band. Every last little sauce bag."),
             ("nan", "Scissors ready!"),
             ("beer", "NaN, those are ribbon scissors."),
             ("nan", "Exactly!"),
+            ("beer", "Good. The bags we open by hand."),
         ],
         "band_h": "Rubber band", "band_kick": "หนังยาง · nang yang",
-        "band_p": "A rubber band goes on a bag a dozen ways. These are the ones you meet most, each drawn from the open bag to the last turn, then undone by hand, then cut. Tap a step to jump to it.",
+        "band_p": "A rubber band goes on a bag a dozen ways. These are the ones you meet most: first how each comes undone, then how it was tied. Tap a step to jump to it.",
         "plain_h": "No band", "plain_kick": "Knots, handles, heat, staples",
         "plain_p": "Some bags skip the band: the plastic is knotted on itself, the handles are tied, the mouth is melted shut, or a label is stapled over it.",
         "egg_h": "Onsen egg", "egg_kick": "ไข่ออนเซ็น · a detour",
@@ -49,42 +52,42 @@ U = {
         "sauces_h": "Sauce baggies", "sauces_kick": "ถุงน้ำจิ้ม · the parade",
         "sauces_say": [("nan", "Sauce baggies!"), ("beer", "NaN. The ribbon."), ("nan", "Seven sauce baggies!")],
         "sauces_p": "Each one tied the same way: a spoonful, a puff of air, a twist, five or six turns of band. Each one opens the same way: a corner snipped over the food.",
-        "scis_h": "Scissors", "scis_kick": "กรรไกร · where to cut",
-        "scis_say": [("beer", "Back to the ribbon."), ("nan", "The ribbon IS the neck of the bag."), ("beer", "Then kitchen scissors, NaN.")],
+        "scis_h": "By hand", "scis_kick": "แกะด้วยมือ · and one tiny snip",
+        "scis_say": [("beer", "Back to the ribbon."), ("nan", "The ribbon IS the neck of the bag."), ("beer", "Then put the scissors down, NaN."), ("nan", "Even for the sauce?"), ("beer", "One corner. A tiny one.")],
         "rules": [
-            "Kitchen scissors. The ribbon pair is for ribbons.",
-            "Bowl first. Stand a soup or curry bag in its bowl before cutting anything, and hold it by the neck, under the band.",
-            "Below the band. A cut above the band takes off the tip and the bag stays shut.",
-            "About 1 cm below the lowest turn, one snip straight across the twisted neck. Tip, twist and band come off in one piece.",
-            "To keep the bag whole, cut the band instead: slide one blade flat under the turns, along the neck, point toward the tip, and snip. Every turn parts at once. Keep the point off the plastic under the band.",
-            "Sauce baggies: over the food, snip a bottom corner, 2 to 3 mm for runny sauce, 5 mm or more for thick. The band stays on.",
-            "Carrier bags: snip one handle beside the knot.",
-            "Heat seals and staples: straight across, just under the seal or the label.",
-            "Hot bags puff out steam when they open. Face back, and the blades pointing away from the hand that holds the bag.",
+            "Hot soup or curry: stand the bag in its bowl first, and keep your face back. It puffs out steam when it opens.",
+            "Look before you pull. One strand of the band crosses over the others. That one was put on last, and it comes off first.",
+            "Hold the neck just under the band. Pull that strand out, take it up over the mouth, and let go.",
+            "Too tight for fingernails? Slide one tine of a fork under that strand and lift.",
+            "The other turns are slack now. Lift them off and pull the mouth apart with both hands.",
+            "Very small sauce bags: leave the band on. Over the food, snip the very tip off one bottom corner.",
         ],
-        "tbl": ("Tie", "By hand", "Scissors"),
+        "tbl": ("Tie", "How it opens"),
         "end_say": [("nan", "Grand opening!"), ("beer", "Lunch is open.")],
         "sources_h": "Sources",
-        "sources_note": "The drawings are diagrams of the steps, not traces of anyone's hands. The folded-mouth knot follows Krua Khun Toi step by step; the tip tug follows a Thai news headline about a seller's trick. The drink bag, roll-and-band, carrier-bag knots, heat seal and staple are drawn from everyday shop practice rather than one written source.",
+        "sources_note": "The drawings are diagrams of the steps. The banded bag, tied and untied, follows the videos in this list. The folded-mouth knot follows Krua Khun Toi step by step; the tip tug follows a Thai news headline about a seller's trick and a Pantip post. The drink bag, roll-and-band, carrier-bag knots, heat seal and staple are drawn from everyday shop practice rather than one source.",
         "foot": "Text CC BY 4.0, NaNoBotCo. Code MIT.",
         "tie_word": "Tie",
     },
     "th": {
         "title": "มัดถุง", "other_title": "Bag Knots", "lang_this": "ไทย", "lang_other": "EN",
-        "desc": "ทุกวิธีที่ร้านค้าไทยมัดปากถุง วาดทีละขั้น และวิธีแกะแต่ละแบบ ด้วยมือ หรือด้วยกรรไกร ตัดให้ถูกที่ กับแนนและเบียร์",
+        "desc": "วิธีแกะถุงแกงด้วยมือ วาดทีละขั้น และวิธีที่ร้านมัดมา กับแนนและเบียร์",
         "kicker": "แนน & เบียร์ · พิธีเปิด",
-        "lede": "ทุกวิธีที่ร้านค้าไทยมัดปากถุง วาดทีละขั้น และวิธีแกะแต่ละแบบ ด้วยมือ หรือด้วยกรรไกร ตัดให้ถูกที่",
-        "nav": [("band", "หนังยาง"), ("plain", "ไม่ใช้ยาง"), ("scissors", "กรรไกร"), ("sauces", "น้ำจิ้ม"), ("sources", "ที่มา")],
-        "play": "เล่น", "pause": "หยุด", "make": "มัด", "hand": "แกะมือ", "scis": "กรรไกร",
+        "lede": "วิธีแกะถุงแกงด้วยมือ วาดทีละขั้น และวิธีที่ร้านมัดมาตั้งแต่แรก",
+        "nav": [("band", "หนังยาง"), ("plain", "ไม่ใช้ยาง"), ("byhand", "แกะมือ"), ("sauces", "น้ำจิ้ม"), ("sources", "ที่มา")],
+        "play": "เล่น", "pause": "หยุด", "mine": "ลองเอง",
+        "tries": ["ลองเอง หยิบเส้นที่พาดทับเส้นอื่น แล้วดึงออกมา", "ยกข้ามปากถุงไปอีกด้าน แล้วปล่อย", "หลวมแล้ว รูดที่เหลือขึ้นให้หลุด", "ดึงปากถุงแยกออก", "เปิดแล้ว แตะถุงเพื่อมัดใหม่", "รวบปากถุงเข้าหากัน", "เอาหนังยางมาเกี่ยวคอถุง", "เหวี่ยงถุงให้หมุนรอบมือ ยางจะพันเข้าไปเอง", "ดึงยางรอบสุดท้ายข้ามปากถุง", "มัดแล้ว ทีนี้แกะ ดึงเส้นที่พาดทับเส้นอื่นออกมา"],
+        "hand": "แกะ", "make": "มัด", "scis": "ตัดมุม", "hand_flat": "เปิด", "make_flat": "ปิด",
         "open": [
             ("nan", "วันนี้เราตัดริบบิ้นเปิด… ปมถุง!"),
             ("beer", "ทุกปม ทุกยาง ทุกถุงน้ำจิ้มใบจิ๋ว"),
             ("nan", "กรรไกรพร้อม!"),
             ("beer", "แนน นั่นกรรไกรตัดริบบิ้นนะ"),
             ("nan", "ใช่เลย!"),
+            ("beer", "ดี ส่วนถุง เราแกะด้วยมือ"),
         ],
         "band_h": "หนังยาง", "band_kick": "rubber band",
-        "band_p": "หนังยางรัดปากถุงได้เป็นสิบแบบ นี่คือแบบที่เจอบ่อยที่สุด วาดตั้งแต่ถุงยังเปิดจนยางรอบสุดท้าย แล้วแกะด้วยมือ แล้วตัดด้วยกรรไกร แตะขั้นไหนก็ข้ามไปขั้นนั้นได้",
+        "band_p": "หนังยางรัดปากถุงได้เป็นสิบแบบ นี่คือแบบที่เจอบ่อยที่สุด เริ่มจากวิธีแกะ แล้วตามด้วยวิธีมัด แตะขั้นไหนก็ข้ามไปขั้นนั้นได้",
         "plain_h": "ไม่ใช้ยาง", "plain_kick": "ผูกปม ผูกหู ซีล เย็บแม็ก",
         "plain_p": "บางถุงไม่ใช้ยาง ผูกปมที่ตัวถุงเอง ผูกหูถุง ซีลปากด้วยความร้อน หรือเย็บแม็กป้ายครอบไว้",
         "egg_h": "ไข่ออนเซ็น", "egg_kick": "onsen egg · แวะข้างทาง",
@@ -96,29 +99,40 @@ U = {
         "sauces_h": "ถุงน้ำจิ้ม", "sauces_kick": "sauce baggies · ขบวนแห่",
         "sauces_say": [("nan", "ถุงน้ำจิ้ม!"), ("beer", "แนน ริบบิ้นล่ะ"), ("nan", "น้ำจิ้มเจ็ดถุง!")],
         "sauces_p": "มัดแบบเดียวกันทุกถุง ตักหนึ่งช้อน ขังลม บิดคอ พันยางห้าหกรอบ และเปิดแบบเดียวกันทุกถุง ตัดมุมเหนืออาหาร",
-        "scis_h": "กรรไกร", "scis_kick": "scissors · ตัดตรงไหน",
-        "scis_say": [("beer", "กลับมาที่ริบบิ้น"), ("nan", "ริบบิ้นก็คือคอถุงนั่นแหละ"), ("beer", "งั้นใช้กรรไกรครัวนะแนน")],
+        "scis_h": "แกะด้วยมือ", "scis_kick": "by hand · กับตัดมุมนิดเดียว",
+        "scis_say": [("beer", "กลับมาที่ริบบิ้น"), ("nan", "ริบบิ้นก็คือคอถุงนั่นแหละ"), ("beer", "งั้นวางกรรไกรลงก่อนนะแนน"), ("nan", "ถุงน้ำจิ้มก็ไม่ได้เหรอ"), ("beer", "มุมเดียว นิดเดียว")],
         "rules": [
-            "กรรไกรครัว กรรไกรตัดริบบิ้นเอาไว้ตัดริบบิ้น",
-            "ชามก่อน ตั้งถุงแกงหรือถุงต้มในชามก่อนตัด แล้วจับคอถุงใต้ยางไว้",
-            "ใต้ยาง ถ้าตัดเหนือยาง ปลายถุงหลุดไปแต่ถุงยังปิดอยู่",
-            "ต่ำกว่ายางรอบล่างสุดราว 1 ซม. ตัดฉับเดียวขวางคอถุงที่บิดไว้ ปลาย เกลียว และยาง หลุดออกเป็นชิ้นเดียว",
-            "อยากให้ถุงไม่ขาด ตัดยางแทน สอดใบกรรไกรใบหนึ่งแนบใต้รอบยาง ตามแนวคอถุง ปลายใบชี้ไปทางปลายถุง แล้วตัด ยางขาดทุกรอบพร้อมกัน ปลายกรรไกรห่างจากพลาสติกใต้ยาง",
-            "ถุงน้ำจิ้ม ถือเหนืออาหาร ตัดมุมก้นถุง 2-3 มม. สำหรับน้ำจิ้มใส 5 มม. ขึ้นไปสำหรับน้ำจิ้มข้น ยางไม่ต้องแกะ",
-            "ถุงหูหิ้ว ตัดหูข้างหนึ่งชิดปม",
-            "ซีลกับเย็บแม็ก ตัดตรงๆ ใต้รอยซีลหรือใต้ป้าย",
-            "ถุงร้อนจะพ่นไอออกตอนเปิด หน้าถอยห่าง ปลายกรรไกรชี้ออกจากมือที่จับถุง",
+            "แกงหรือต้มร้อนๆ ตั้งถุงในชามก่อน หน้าถอยห่างไว้ ตอนเปิดจะมีไอร้อนพุ่งออกมา",
+            "ดูก่อนดึง ยางมีเส้นหนึ่งพาดทับเส้นอื่น เส้นนั้นรัดทีหลังสุด จึงต้องออกก่อน",
+            "จับคอถุงใต้ยาง ดึงเส้นนั้นออกมา ยกข้ามปากถุง แล้วปล่อย",
+            "แน่นจนเล็บแกะไม่ได้ ใช้ส้อมซี่เดียวสอดใต้เส้นนั้นแล้วงัดขึ้น",
+            "รอบที่เหลือหลวมแล้ว รูดออก แล้วดึงปากถุงแยกด้วยสองมือ",
+            "ถุงน้ำจิ้มใบจิ๋ว ไม่ต้องแกะยาง ถือเหนืออาหาร ตัดแค่ปลายมุมก้นถุงมุมเดียว",
         ],
-        "tbl": ("แบบ", "แกะมือ", "กรรไกร"),
+        "tbl": ("แบบ", "เปิดยังไง"),
         "end_say": [("nan", "เปิดแล้ว!"), ("beer", "ข้าวเที่ยงเปิดแล้ว")],
         "sources_h": "ที่มา",
-        "sources_note": "ภาพวาดเป็นแผนภาพของขั้นตอน ไม่ได้ลอกมือของใคร แบบพับปากถุงทำตามครัวคุณต๋อยทีละขั้น แบบกระตุกปลายถุงมาจากพาดหัวข่าวทริคของพ่อค้า ถุงน้ำ แบบม้วนรัดยาง ผูกหูถุง ซีล และเย็บแม็ก วาดจากที่ร้านค้าทำกันทุกวัน ไม่ได้มาจากแหล่งเขียนแหล่งเดียว",
+        "sources_note": "ภาพวาดเป็นแผนภาพของขั้นตอน ถุงรัดยาง ทั้งมัดและแกะ วาดตามคลิปในรายการนี้ แบบพับปากถุงทำตามครัวคุณต๋อยทีละขั้น แบบกระตุกปลายถุงมาจากพาดหัวข่าวทริคของพ่อค้าและกระทู้พันทิป ถุงน้ำ แบบม้วนรัดยาง ผูกหูถุง ซีล และเย็บแม็ก วาดจากที่ร้านค้าทำกันทุกวัน ไม่ได้มาจากแหล่งเดียว",
         "foot": "ข้อความ CC BY 4.0 NaNoBotCo · โค้ด MIT",
         "tie_word": "แบบ",
     },
 }
 
 SOURCES = [
+    ("YouTube", "How to tie and untie a plastic bag with a rubber band", "https://www.youtube.com/shorts/F0rnMp-QjHg",
+     "the strand that crosses the others, pulled out and taken over the mouth", "เส้นที่พาดทับเส้นอื่น ดึงออกแล้วยกข้ามปากถุง"),
+    ("YouTube", "ทริคการแกะหนังยางกับถุงแกง", "https://www.youtube.com/shorts/KtiNRH-o5b4",
+     "untying by hand, close up", "แกะด้วยมือ ถ่ายใกล้"),
+    ("YouTube", "How to Easily Untie a Thai Plastic Bag", "https://www.youtube.com/shorts/q67GfRGXElA",
+     "the loop, the slack turns, the mouth pulled apart", "ห่วงแรก รอบที่หลวม แล้วดึงปากถุงแยก"),
+    ("YouTube", "How to undo a rubber band from a plastic bag for expats living in Thailand", "https://www.youtube.com/shorts/RrO6qTgWTTc",
+     "the fork", "ใช้ส้อม"),
+    ("YouTube", "สอนมัดถุงยาง กะถุงแกง ยังไงให้โป่งพอง แกะง่าย", "https://www.youtube.com/shorts/7L3ydPypm-w",
+     "band held tight, bag swung round, last loop over the mouth", "จับยางให้ตึง เหวี่ยงถุง รอบสุดท้ายข้ามปากถุง"),
+    ("SCB Thailand", "มัดถุงแกงแบบขั้นเทพ...ดูสิ", "https://www.youtube.com/watch?v=ZnYlNW0hboo",
+     "a bank's advert that counts nine swings", "โฆษณาธนาคาร นับเหวี่ยงได้เก้ารอบ"),
+    ("Pantip", "เรามาสร้างขนบธรรมเนียมประเพณีและวัฒนธรรมกันใหม่ ดีไหม", "https://pantip.com/topic/33049616",
+     "hold under the band, pull the folded tip", "จับใต้ยาง ดึงปลายที่พับลงมา"),
     ("Nation Thailand", "Why Thai food bags are so hard to untie and how to do it right", "https://www.nationthailand.com/life/art-culture/40050678",
      "twist, several turns, one more twist", "บิดคอ พันหลายรอบ บิดอีกที"),
     ("Krua Khun Toi · ครัวคุณต๋อย", "ทริค มัดถุงแกง แกะง่าย", "https://www.kruakhuntoi.com/tips/%E0%B8%97%E0%B8%A3%E0%B8%B4%E0%B8%84-%E0%B8%A1%E0%B8%B1%E0%B8%94%E0%B8%96%E0%B8%B8%E0%B8%87%E0%B9%81%E0%B8%81%E0%B8%87-%E0%B9%81%E0%B8%81%E0%B8%B0%E0%B8%87%E0%B9%88%E0%B8%B2%E0%B8%A2/",
@@ -152,20 +166,25 @@ def tie_card(lang, t, u):
     name = t[lang]
     where = t["where_" + lang]
     lists = []
-    for ph in ("make", "hand", "scis"):
+    lab = {ph: u.get(ph + "_flat", u[ph]) if t["kind"] == "flat" else u[ph] for ph in ("hand", "scis", "make")}
+    for ph in ("hand", "scis", "make"):
         items = [(i, st) for i, st in enumerate(t["steps"]) if st[0] == ph]
         if not items:
             continue
         lis = "".join(f'<li data-i="{i}">{E(st[3] if lang == "en" else st[4])}</li>' for i, st in items)
-        lists.append(f'<div class="ph"><h4>{E(u[ph])}</h4><ol>{lis}</ol></div>')
-    phases = "".join(f'<button type="button" class="chip" data-phase="{ph}" aria-pressed="false">{E(u[ph])}</button>'
-                     for ph in ("make", "hand", "scis") if any(st[0] == ph for st in t["steps"]))
+        lists.append(f'<div class="ph"><h4>{E(lab[ph])}</h4><ol>{lis}</ol></div>')
+    phases = "".join(f'<button type="button" class="chip" data-phase="{ph}" aria-pressed="false">{E(lab[ph])}</button>'
+                     for ph in ("hand", "scis", "make") if any(st[0] == ph for st in t["steps"]))
+    mine = t["id"] == "balloon"   # this one can also be tied by the reader, in hands.js
+    hands = f'<canvas class="hands" aria-label="{E(u["mine"])}: {E(name)}"></canvas>' if mine else ""
+    tip = '<p class="try" aria-live="polite"></p>' if mine else ""
+    again = f'<button type="button" class="pill mine">{E(u["mine"])}</button>' if mine else ""
     who, en, th = t["say"]
     return f'''<article class="tie" id="tie-{t["id"]}" data-tie="{t["id"]}">
 <header><h3>{E(name)}</h3><p class="where">{E(where)}</p></header>
-<div class="tie-g"><div class="stage"><canvas width="480" height="400" role="img" aria-label="{E(name)}"></canvas>
+<div class="tie-g"><div class="stage"><canvas class="film" width="480" height="400" role="img" aria-label="{E(name)}"></canvas>{hands}{tip}
 <p class="cap" aria-live="polite"></p>
-<div class="ctl"><button type="button" class="pill prev" aria-label="‹">‹</button><button type="button" class="pill play hot" aria-pressed="false">{E(u["play"])}</button><button type="button" class="pill next" aria-label="›">›</button><span class="cnt"></span></div>
+<div class="ctl"><button type="button" class="pill prev" aria-label="‹">‹</button><button type="button" class="pill play hot" aria-pressed="false">{E(u["play"])}</button><button type="button" class="pill next" aria-label="›">›</button>{again}<span class="cnt"></span></div>
 <div class="phases">{phases}</div></div>
 <div class="steps">{"".join(lists)}</div></div>
 {say(lang, who, en if lang == "en" else th)}
@@ -209,11 +228,11 @@ def page(lang):
             body.append("</div></section>" + sauces(lang, u) + '<section class="sec"><div class="in">')
     band_html = "".join(body)
     plain_html = "".join(tie_card(lang, t, u) for t in plain)
-    rows = "".join(f'<tr><th scope="row"><a href="#tie-{t["id"]}">{E(t[lang])}</a></th><td>{E(t["hand_" + lang])}</td><td>{E(t["scis_" + lang])}</td></tr>' for t in TIES)
+    rows = "".join(f'<tr><th scope="row"><a href="#tie-{t["id"]}">{E(t[lang])}</a></th><td>{E(t["hand_" + lang])}</td></tr>' for t in TIES)
     src = "".join(f'<li><a href="{E(h)}">{E(pub)}: {E(ti)}</a> · {E(en if lang == "en" else th)}</li>' for pub, ti, h, en, th in SOURCES)
     nav = "".join(f'<a href="#{k}">{E(v)}</a>' for k, v in u["nav"])
     data = json.dumps(js_data(lang), ensure_ascii=False, separators=(",", ":"))
-    ui = json.dumps({"play": u["play"], "pause": u["pause"]}, ensure_ascii=False)
+    ui = json.dumps({k: u[k] for k in ("play", "pause", "tries")}, ensure_ascii=False)
     head = f'''<!doctype html><html lang="{lang}" translate="no" class="notranslate"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="google" content="notranslate">
 {GOOGLE_ESCAPE}
@@ -236,23 +255,23 @@ def page(lang):
 <nav>{nav}</nav>
 <span class="lang"><b>{E(u["lang_this"])}</b> | <a href="{other[0]}" hreflang="{other[2]}">{E(other[1])}</a></span></div></header>
 <main id="top">'''
-    main = f'''<section class="hero"><img class="hero-img" src="{root}img/hero.svg" alt="NaN and Beer behind a shop counter. NaN holds giant gold ribbon scissors; a puffed curry bag stands between them with a red bow on its neck; an onsen egg, a box of pad krapow and a string of sauce baggies are in the way." width="1600" height="900">
+    main = f'''<section class="hero"><div class="hero-pic"><img class="hero-img" src="{root}img/hero.svg" alt="NaN and Beer behind a shop counter. NaN holds giant gold ribbon scissors; a puffed curry bag stands between them with a red bow on its neck; an onsen egg, a box of pad krapow and a string of sauce baggies are in the way." width="1600" height="900"><canvas aria-hidden="true"></canvas></div>
 <div class="in"><p class="kick">{E(u["kicker"])}</p><h1>{E(u["title"])} <span>{E(u["other_title"])}</span></h1>
 <p class="intro">{E(u["lede"])}</p>{talk(lang, u["open"])}</div></section>
 <section class="sec" id="band"><div class="in"><p class="kick">{E(u["band_kick"])}</p><h2>{E(u["band_h"])}</h2><p>{E(u["band_p"])}</p>
 {band_html}</div></section>
 <section class="sec alt" id="plain"><div class="in"><p class="kick">{E(u["plain_kick"])}</p><h2>{E(u["plain_h"])}</h2><p>{E(u["plain_p"])}</p>
 {plain_html}</div></section>
-<section class="sec scis" id="scissors"><div class="in"><p class="kick">{E(u["scis_kick"])}</p><h2>{E(u["scis_h"])}</h2>
-<div class="scis-g"><img src="{root}img/scissors.svg" alt="" width="420" height="200" loading="lazy">{talk(lang, u["scis_say"])}</div>
+<section class="sec scis" id="byhand"><div class="in"><p class="kick">{E(u["scis_kick"])}</p><h2>{E(u["scis_h"])}</h2>
+{talk(lang, u["scis_say"])}
 <ol class="rules">{"".join(f"<li>{E(r)}</li>" for r in u["rules"])}</ol>
-<div class="tbl"><table><thead><tr><th scope="col">{E(u["tbl"][0])}</th><th scope="col">{E(u["tbl"][1])}</th><th scope="col">{E(u["tbl"][2])}</th></tr></thead><tbody>{rows}</tbody></table></div>
+<div class="tbl"><table><thead><tr><th scope="col">{E(u["tbl"][0])}</th><th scope="col">{E(u["tbl"][1])}</th></tr></thead><tbody>{rows}</tbody></table></div>
 {talk(lang, u["end_say"])}</div></section>
 <section class="sec" id="sources"><div class="in"><h2>{E(u["sources_h"])}</h2><ul class="src">{src}</ul><p class="note">{E(u["sources_note"])}</p></div></section>
 </main>'''
     tail = f'''<footer class="bot"><div class="in">{E(u["foot"])} · <a href="https://github.com/NaNoBotCo/bag-knots">GitHub</a> · <a href="https://motdang.net/">motdang.net</a> · <a href="https://hongdam.net/">hongdam.net</a></div></footer>
-<script>window.KNOTS={data};window.KNOTS_UI={ui};</script>
-<script src="{root}app.js"></script><script src="{root}top.js"></script>
+<script>window.KNOTS={data};window.KNOTS_UI={ui};window.KNOTS_ROOT="{root}";</script>
+<script src="{root}app.js"></script><script src="{root}top.js"></script><script src="{root}motion.js"></script><script src="{root}hands.js"></script>
 </body></html>
 '''
     return (head + main + tail).replace("{root}", root)
@@ -263,12 +282,12 @@ def llms():
     for t in TIES:
         L.append(f"## {t['en']} · {t['th']}")
         L.append(t["where_en"])
-        for ph, name in (("make", "Make"), ("hand", "By hand"), ("scis", "Scissors")):
+        for ph, name in (("hand", "Open"), ("scis", "Snip a corner"), ("make", "Tie")):
             st = [s[3] for s in t["steps"] if s[0] == ph]
             if st:
                 L.append(f"{name}: " + " ".join(st))
         L.append("")
-    L.append("## Scissors")
+    L.append("## By hand")
     L += ["- " + r for r in U["en"]["rules"]]
     L += ["", "## Sources"] + [f"- {p}: {ti} {h}" for p, ti, h, _, _ in SOURCES]
     return "\n".join(L) + "\n"
