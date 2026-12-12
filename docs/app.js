@@ -4,22 +4,23 @@
   var DATA = window.KNOTS || [], UI = window.KNOTS_UI || {};
   var W = 480, H = 400, CX = 240;
   var REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var DEF = {g: 0, air: 0, twist: 0, wraps: 0, lock: 0, fold: 0, over: 99, drop: 0, slide: 0, finger: 0, knot: 0, tuck: 0,
-    pull: 0, taut: 0, folds: 0, tab: 0, piggy: 0, pfall: 0, straw: 0, string: 0, ice: 0, bowl: 0, scis: 0, sx: 0, sy: 0,
-    sa: 0, sc: 1, slim: 0, sever: 0, corner: 0, pour: 0, level: 168, size: 1, roll: 0, band: 0, k: 0, h: 0, bow: 0, jaw: 0,
-    seal: 0, tear: 0, label: 0, staple: 0, lift: 0, plate: 0, hand: 0, hold: 0, whirl: 0, contents: "curry", arrows: "", style: ""};
+  // un: opening the band. 0 tied, 1 the crossing loop pulled out, 2 that loop over the mouth and the rest slack, 3 all off.
+  var DEF = {g: 0, air: 0, twist: 0, wraps: 0, lock: 0, un: 0, loose: 0, off: 0, fold: 0, over: 99, finger: 0, knot: 0, tuck: 0,
+    pull: 0, taut: 0, folds: 0, tab: 0, piggy: 0, pfall: 0, straw: 0, string: 0, ice: 0, scis: 0, sx: 0, sy: 0,
+    sa: 0, sc: 1, corner: 0, pour: 0, level: 168, size: 1, roll: 0, band: 0, drop: 0, k: 0, h: 0, bow: 0, jaw: 0,
+    seal: 0, tear: 0, label: 0, staple: 0, lift: 0, plate: 0, whirl: 0, contents: "curry", arrows: "", style: ""};
   var C = {
     curry: ["#E0601F", ["#B3121F", "#2E7D32", "#F4E3B5"]], tomyum: ["#E98A2E", ["#C1272D", "#7CB342", "#F7E7C6"]],
     green: ["#A3B84A", ["#2E5E1E", "#F4E3B5", "#C1272D"]], soup: ["#E8C066", ["#5E8C31", "#F7F0DC", "#B3121F"]],
     tea: ["#E8892B", []], namplaprik: ["#C98A2B", ["#D62828", "#F1E3B4"]], ice: ["#CBEAF6", []],
     fruit: ["#F6C445", []], rice: ["#F4EEDC", ["#E3D9BF"]], soy: ["#5A2E14", []], crackling: ["#E6B771", []]
   };
-  var BAND = "#E07A1F", BAND2 = "#B85B10", ARROW = "#1F5FA8", PLASTIC = "rgba(255,255,255,.42)", EDGE = "rgba(70,76,84,.6)";
+  var BAND = "#E07A1F", BAND2 = "#B85B10", LOOP = "#F6A044", ARROW = "#1F5FA8", PLASTIC = "rgba(255,255,255,.42)", EDGE = "rgba(70,76,84,.6)";
 
   function lerp(a, b, t) { return a + (b - a) * t; }
   function clamp(t) { return t < 0 ? 0 : t > 1 ? 1 : t; }
   function ease(t) { t = clamp(t); return 0.5 - 0.5 * Math.cos(Math.PI * t); }
-  function merge(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) if (k !== "reset") o[k] = b[k]; return o; }
+  function merge(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = b[k]; return o; }
   function mix(a, b, t) {
     var o = {}, k;
     for (k in b) o[k] = (typeof b[k] === "number" && typeof a[k] === "number") ? lerp(a[k], b[k], t) : b[k];
@@ -40,13 +41,18 @@
   function wAt(u, st) { return lerp(wOpen(u), wTied(u, st), ease(st.g)); }
   function geo(st) { var s = st.size, top = 354 - 324 * s; return {s: s, top: top, y: function (u) { return top + u * s; }}; }
 
+  // a filled bag stands on its seam, and the seam's two ends poke out as corners
+  function foot(st) { var w = wAt(290, st) / 2; return [[w, 290], [w * 0.985, 304], [w + 1, 316], [w + 5, 328], [w - 9, 325], [w * 0.6, 326.5], [0, 327]]; }
   function bodyPath(ctx, st, G, u0) {
-    var s = G.s, u, pts = [];
+    var s = G.s, u, f = foot(st), i;
     ctx.beginPath();
-    for (u = u0; u <= 290; u += 3) ctx.lineTo(CX - wAt(u, st) / 2 * s, G.y(u));
-    var wb = wAt(290, st) / 2 * s;
-    for (var i = 0; i <= 24; i++) { var a = Math.PI - Math.PI * i / 24; ctx.lineTo(CX + wb * Math.cos(a), G.y(290) + 34 * s * Math.sin(a)); }
-    for (u = 290; u >= u0; u -= 3) ctx.lineTo(CX + wAt(u, st) / 2 * s, G.y(u));
+    for (u = u0; u < 290; u += 3) ctx.lineTo(CX - wAt(u, st) / 2 * s, G.y(u));
+    for (i = 0; i < f.length; i++) ctx.lineTo(CX - f[i][0] * s, G.y(f[i][1]));
+    for (i = f.length - 2; i >= 0; i--) {
+      if (i === 3 && st.corner > 0.5) { ctx.lineTo(CX + (f[3][0] - 9) * s, G.y(325.4)); ctx.lineTo(CX + (f[3][0] - 3) * s, G.y(317)); i = 2; continue; }   // a few millimetres off the corner
+      ctx.lineTo(CX + f[i][0] * s, G.y(f[i][1]));
+    }
+    for (u = 289; u >= u0; u -= 3) ctx.lineTo(CX + wAt(u, st) / 2 * s, G.y(u));
     ctx.closePath();
   }
   function tipPath(ctx, st, G, u0) {
@@ -64,8 +70,8 @@
     ctx.fillStyle = PLASTIC; ctx.fill();
     ctx.strokeStyle = EDGE; ctx.lineWidth = Math.max(1.3, 2.2 * s); ctx.lineJoin = "round"; ctx.stroke();
   }
-  // How far round the bag has gone: a turn for each turn of band, and three to twist the neck.
-  function angle(st) { return 2 * Math.PI * (3 * st.twist + st.wraps); }
+  // each swing of the bag shows the next side of it, and winds on one turn of band
+  function angle(st) { return st.un > 0 || st.off > 0 ? 0 : 2 * Math.PI * st.wraps; }
   var AMOUNT = {}, BITS = {};
   function volume(st, to) { var v = 0; for (var u = 322; u >= to; u -= 4) { var w = wAt(u, st); v += w * w * 4; } return v; }
   function surface(st) {   // the same amount stands lower in a wider bag
@@ -135,48 +141,72 @@
     else if (rest > 0) { ctx.strokeStyle = BAND; ctx.ellipse(x, y, rx, ry, 0, Math.PI, Math.PI * (1 - rest), true); ctx.stroke(); }
   }
   function beside(st) { return 2 * Math.PI * (st.wraps - 2); }   // what was laid by the neck after two turns goes round with it
-  function cutBand(st) { return st.slim > 0.5 && st.size > 0.9; }
+  function slack(st) { return Math.max(st.loose, ease(clamp((st.un - 1.62) / 0.38))); }
+  function away(st) { return Math.max(st.off, clamp(st.un - 2)); }
+  function turnsOf(st) { return Math.max(1, Math.ceil(st.wraps - 1e-6)); }
+  // the slack turns: where the middle of them is while a hand lifts them off
+  function coilsAt(st, G) {
+    var o = away(st), a = ease(clamp(o / 0.6)), b = ease(clamp((o - 0.6) / 0.4));
+    return [CX + 10 * a * G.s + b * 170 * G.s, G.y(lerp(82 - 3.6 * (turnsOf(st) - 1), -46, a) + 30 * b), a, b];
+  }
   function rings(ctx, st, G, part) {
-    var s = G.s, n = Math.ceil(st.wraps - 1e-6), fall = st.drop, sl = st.slide, i;
+    var s = G.s, n = Math.ceil(st.wraps - 1e-6), i, L = slack(st), c = coilsAt(st, G), o = away(st);
     if (n <= 0) return;
-    if (fall > 0 && cutBand(st)) {   // cut through: every turn is a loose piece, and it falls
-      if (part === "back") return;
-      for (i = 0; i < n; i++) {
-        var side = i % 2 ? 1 : -1, t = Math.min(1, fall * (1.2 + i * 0.06)), y0 = G.y(ringU(i)), y1 = (st.bowl > 0.5 ? 324 : 360) + i * 2;
-        var x = CX + side * (12 + (118 + i * 9) * t) * s, y = y0 - 60 * t * (1 - t) + (y1 - y0) * t * t;
-        ctx.save(); ctx.translate(x, y); ctx.rotate(side * (0.4 + 5 * t)); ctx.strokeStyle = BAND; ctx.lineWidth = 3.4 * s; ctx.lineCap = "round";
-        ctx.beginPath(); ctx.arc(0, 0, 13 * s, 0.4, 3.6); ctx.stroke(); ctx.restore();
-      }
+    if (o >= 0.999) {   // off, and dropped on the counter
+      if (part === "back") { ctx.strokeStyle = BAND; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.ellipse(CX + 166, 368, 25, 7, 0.1, 0, 6.283); ctx.stroke(); }
       return;
     }
     for (i = 0; i < n; i++) {
-      var frac = clamp(st.wraps - i), u = ringU(i), cx = CX, rx;
-      if (sl > 0) u -= ease(clamp(sl / 0.75)) * (u + 34 + i * 7);   // pushed up the neck and over the tip
-      rx = (wAt(Math.max(0, u), st) / 2 + 2.6) * s;
-      if (sl > 0.75) cx += (sl - 0.75) * 1300;
-      if (i >= st.over) { var o = Math.max(clamp(st.fold * 2 - 1), clamp(st.piggy * 2 - 1)) * (1 - fall); rx += 7 * s * o; cx += 5 * s * o * Math.cos(beside(st)); }
-      if (fall > 0) {   // slack: it slides down until the shoulder is as wide as it is
-        u = lerp(u, 113 - i * 3, ease(fall)); rx = lerp(rx, (wAt(113 - i * 3, st) / 2 + 2) * s, ease(fall));
+      var frac = clamp(st.wraps - i), u = ringU(i), cx = CX, rx = (wAt(u, st) / 2 + 2.6) * s, y = G.y(u), ry = 3.6 * s, tilt = 0;
+      if (i >= st.over) { var w = Math.max(clamp(st.fold * 2 - 1), clamp(st.piggy * 2 - 1) * (1 - clamp(st.pfall * 3))); rx += 7 * s * w; cx += 5 * s * w * Math.cos(beside(st)); }
+      if (L > 0) {   // nothing holds them now: they open out, each its own way
+        rx = lerp(rx, (21 + 5 * (i % 3) + 18 * c[2] * (1 - c[3])) * s, L); ry = lerp(ry, (7 + 3 * (i % 2) + 5 * c[3]) * s, L); tilt = L * (i % 2 ? -0.2 : 0.16) * (1 + i * 0.15);
+        cx = lerp(cx, c[0] + (i % 2 ? 5 : -4) * s, L); y = lerp(y, c[1] + (n - 1 - 2 * i) * 4.2 * s * (1 - 0.5 * c[2]), L);
       }
-      ring(ctx, cx, G.y(u), rx, 3.6 * s * (1 + fall), frac, 3.4 * s, part);
+      ctx.save(); ctx.translate(cx, y); ctx.rotate(tilt); ring(ctx, 0, 0, rx, ry, frac, 3.4 * s, part); ctx.restore();
     }
   }
-  // the last turn, going over the tip: how high it is and how wide
+  // tying the last loop: it goes up over the mouth and closes on the neck, across the others
   function loopAt(st) {
-    var L = st.lock > 1 ? 2 - st.lock : st.lock, u0 = ringU(Math.max(0, Math.ceil(st.wraps - 1e-6) - 1)), e;
-    var tip = wAt(0, st) / 2 + 7, nk = wAt(31, st) / 2 + 3;
+    var L = st.lock, n = turnsOf(st), u0 = ringU(n - 1), ue = u0 - 9, e;
+    var tip = wAt(0, st) / 2 + 7, nk = wAt(Math.max(39, ue), st) / 2 + 3;
     if (L < 0.5) { e = ease(L * 2); return [lerp(u0, -12, e), lerp(wAt(u0, st) / 2 + 3, tip, e), u0]; }
-    e = ease(L * 2 - 1); return [lerp(-12, 31, e), lerp(tip, nk, e), u0];
+    e = ease(L * 2 - 1); return [lerp(-12, ue, e), lerp(tip, nk, e), u0];
+  }
+  function strand(ctx, a, b, w) {
+    ctx.lineCap = "round"; ctx.strokeStyle = "#9A4A0A"; ctx.lineWidth = w + 1.6; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    ctx.strokeStyle = LOOP; ctx.lineWidth = w; ctx.stroke();
   }
   function lockLoop(ctx, st, G, part) {
-    if (st.lock <= 0.001 || st.lock >= 1.999 || st.wraps < 0.5 || st.drop > 0) return;
-    if (st.slide > 0 && st.lock > 1.5) return;   // it has joined the stack
-    var s = G.s, l = loopAt(st), y = G.y(l[0]), rx = l[1] * s, yt = G.y(l[2]), rn = (wAt(l[2], st) / 2 + 2.6) * s;
-    if (part === "front") {
-      ctx.strokeStyle = BAND; ctx.lineWidth = 3 * s; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(CX - rn, yt); ctx.lineTo(CX - rx * 0.96, y); ctx.moveTo(CX + rn, yt); ctx.lineTo(CX + rx * 0.96, y); ctx.stroke();
-    }
+    if (st.lock <= 0.001 || st.un > 0.001 || st.loose > 0.001 || st.off > 0.001 || st.wraps < 0.5) return;
+    var s = G.s, l = loopAt(st), y = G.y(l[0]), rx = l[1] * s, yt = G.y(l[2]), rn = (wAt(l[2], st) / 2 + 2.6) * s, d = ease(clamp(st.lock * 4 - 3));
     ring(ctx, CX, y, rx, 3.6 * s, 1, 3.4 * s, part);
+    if (part !== "front") return;
+    if (d < 1) {
+      ctx.globalAlpha = 1 - d; ctx.strokeStyle = BAND; ctx.lineWidth = 3 * s; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(CX - rn, yt); ctx.lineTo(CX - rx * 0.96, y); ctx.moveTo(CX + rn, yt); ctx.lineTo(CX + rx * 0.96, y); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    if (d > 0) strand(ctx, [CX - rn, G.y(85)], [CX - rn + (rn + rx) * d, lerp(G.y(85), y, d)], 3.8 * s);   // the one strand that crosses over the others
+  }
+  // untying: where the fingers have that loop
+  var OVER = [[112, 46], [92, -26], [8, -58], [-58, -22]];
+  function bez(P, t) { var m = 1 - t; return [0, 1].map(function (i) { return m * m * m * P[0][i] + 3 * m * m * t * P[1][i] * 1.1 + 3 * m * t * t * P[2][i] * 1.1 + t * t * t * P[3][i]; }); }
+  function loopEnd(st, G) {
+    var u = st.un, s = G.s, p;
+    if (u <= 1) p = [lerp(14, OVER[0][0], u), lerp(66, OVER[0][1], u)];
+    else p = bez(OVER, clamp((u - 1) / 0.72));
+    return [CX + p[0] * s, G.y(p[1])];
+  }
+  function freeLoop(ctx, st, G, part) {
+    if (st.un <= 0.001 || st.un >= 2.3 || st.lock < 0.5) return;
+    var s = G.s, F = loopEnd(st, G), b = clamp((st.un - 1.72) / 0.2), go = clamp((st.un - 2) * 4), back = [CX - 30 * s, G.y(84)];
+    if (go >= 1) return;
+    if (b > 0) F = [lerp(F[0], back[0], ease(b)), lerp(F[1], back[1], ease(b))];   // let go: it snaps back and hangs there, slack
+    var n = [CX + (b > 0 ? -8 : 8) * s, G.y(part === "back" ? 60 : 76)], w = 3.6 * s * (1 - 0.35 * Math.min(1, st.un) * (1 - b));
+    ctx.globalAlpha = 1 - go;
+    if (b > 0.5) { if (part === "front") { ctx.strokeStyle = LOOP; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(F[0], F[1], 19 * s, 10 * s, -0.5, 0, 6.283); ctx.stroke(); } }
+    else strand(ctx, n, F, w);   // one strand passes in front of the mouth, the other behind
+    ctx.globalAlpha = 1;
   }
   function folds(ctx, st, G, front) {
     if (st.g < 0.05 || st.tab > 0.5) return;
@@ -207,46 +237,48 @@
     [1.7, 1.95].forEach(function (k) { ctx.moveTo(w * k, -w * 0.26); ctx.lineTo(w * k, w * 0.26); }); ctx.stroke();
     ctx.restore();
   }
-  /* the hand that holds the mouth: a finger behind it, the thumb in front */
-  function pinch(ctx, at, on, front, way) {
+  /* a hand: the first finger goes behind what it holds, the thumb in front, the arm runs off along way */
+  function hand(ctx, at, way, on, front) {
     if (on < 0.02) return;
-    if (way !== undefined) {
-      var d = 30 + (1 - ease(on)) * 330, c = Math.cos(way), sn = Math.sin(way), hx = at[0] + c * (d - 30), hy = at[1] - 10 + sn * (d - 30);
-      if (front) digit(ctx, hx - c * 6, hy - sn * 6, hx + c * 300 - sn * 40, hy + sn * 300 + c * 40, 22, true); else digit(ctx, hx - c * 10, hy - sn * 10, hx + c * 300 + sn * 40, hy + sn * 300 - c * 40, 20, false);
-      return;
+    var far = (1 - ease(on)) * 460;
+    ctx.save(); ctx.translate(at[0] + Math.cos(way) * far, at[1] + Math.sin(way) * far); ctx.rotate(way); if (Math.cos(way) < 0) ctx.scale(1, -1);
+    if (!front) digit(ctx, -9, -5, 92, -24, 22, false);
+    else {
+      ctx.fillStyle = "#E8B48C"; ctx.strokeStyle = "#C48A62"; ctx.lineWidth = 1.6; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(64, -36); ctx.bezierCurveTo(92, -46, 128, -40, 152, -32); ctx.lineTo(1100, -62); ctx.lineTo(1100, 62); ctx.lineTo(152, 32);
+      ctx.bezierCurveTo(130, 50, 92, 58, 72, 44); ctx.bezierCurveTo(54, 30, 52, -16, 64, -36); ctx.closePath(); ctx.fill(); ctx.stroke();
+      for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.ellipse(80 + j * 5, 12 + j * 13, 23, 8.5, 0.12, 0, 6.283); ctx.fill(); ctx.stroke(); }
+      digit(ctx, -5, 9, 88, 14, 24, true);
     }
-    var x = at[0], y = at[1] - (1 - ease(on)) * (at[1] + 60);
-    if (front) digit(ctx, x - 3, y + 11, x + 52, y - 260, 25, true); else digit(ctx, x + 5, y + 9, x - 40, y - 260, 23, false);
+    ctx.restore();
   }
-  /* the finger that holds one end of the band. It stays put; the bag turns. */
-  function finger(ctx, st, G) {
-    if (st.hold < 0.02) return;
-    var s = G.s, n = Math.max(1, Math.ceil(st.wraps - 1e-6)), u = ringU(n - 1), out = (1 - ease(st.hold)) * 260, w = 24;
-    var cx = CX + (wAt(u, st) / 2 + 2.6) * s, cy = G.y(u), x = cx + Math.max(30, 128 - 17 * st.wraps) * s, y = cy + 2, over = st.lock > 0.001 && st.lock < 1.999;
-    if (over) { var l = loopAt(st); x = CX + l[1] * s - 3; y = G.y(l[0]); }
-    else if (st.lock >= 1.999 && st.wraps > 0) x = lerp(CX + (wAt(u, st) / 2 + 3) * s, x, st.hold);
-    x += out;
-    var tied = st.wraps > 0.12 && !over && out < 200, hx = x + 7;
-    ctx.strokeStyle = BAND2; ctx.lineWidth = Math.max(2, 4 - (x - cx) / 60) * Math.sqrt(s); ctx.lineCap = "round";
-    if (tied) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(hx, y - 10); ctx.stroke(); ctx.strokeStyle = BAND; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(hx, y + 10); ctx.stroke(); }
-    digit(ctx, x, y, x + 280, y + 36, w, true);
-    ctx.strokeStyle = BAND; ctx.lineWidth = 3.4;
-    if (tied) {
-      ctx.beginPath(); ctx.ellipse(hx, y, 5, 13, 0, -Math.PI / 2, Math.PI / 2); ctx.stroke();
-      if (st.knot > 0.02) { ctx.globalAlpha = st.knot; ctx.beginPath(); ctx.ellipse(hx + 12, y + 1, 5, 14, 0, -Math.PI / 2, Math.PI / 2); ctx.stroke(); ctx.globalAlpha = 1; }
-    } else if (!over && st.wraps <= 0.12) {   // nothing on it yet, or nothing left: the band hangs from the finger
-      ctx.beginPath(); ctx.ellipse(x + 10, y + 14, 12, 25, 0, 0, 6.283); ctx.stroke();
-    }
+  function pinch(ctx, at, on, front, way) { hand(ctx, at, way === undefined ? -1.3 : way, on, front); }
+  /* the band, stretched from the neck to the fingers that hold it. The fingers stay put; the bag goes round. */
+  function elastic(ctx, st, G, at, on) {
+    var s = G.s, n = turnsOf(st), u = ringU(n - 1), rx = (wAt(u, st) / 2 + 2.6) * s;
+    if (on < 0.4 || st.lock > 0.001) return;
+    if (st.wraps < 0.12) { ctx.strokeStyle = BAND; ctx.lineWidth = 3.4 * s; ctx.beginPath(); ctx.ellipse(at[0] - 4, at[1] + 26 * s, 13 * s, 26 * s, 0, 0, 6.283); ctx.stroke(); return; }
+    var c = swing(st, G, [CX + rx, G.y(u)]), w = Math.max(2, 4 - Math.hypot(at[0] - c[0], at[1] - c[1]) / 110) * s;
+    ctx.lineCap = "round"; ctx.lineWidth = w; ctx.strokeStyle = BAND2; ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(at[0], at[1] - 8); ctx.stroke();
+    ctx.strokeStyle = BAND; ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(at[0], at[1] + 8); ctx.stroke();
+    if (st.knot > 0.02) { ctx.globalAlpha = st.knot; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.ellipse(at[0] + 10, at[1], 5, 13, 0, -Math.PI / 2, Math.PI / 2); ctx.stroke(); ctx.globalAlpha = 1; }
+  }
+  /* the swing: the whole bag goes round the fingers that pinch its mouth, and comes toward you at the bottom */
+  function swingOf(st) { var a = 2 * Math.PI * st.orbit; return {a: -a, f: 1 - 0.26 * st.whirl * Math.cos(a) * Math.cos(a)}; }
+  function swing(st, G, p) {
+    if (!(st.whirl > 0)) return p;
+    var w = swingOf(st), y0 = G.y(12), x = p[0] - CX, y = (p[1] - y0) * w.f, c = Math.cos(w.a), n = Math.sin(w.a);
+    return [CX + x * c - y * n, y0 + x * n + y * c];
   }
   function knotTail(ctx, st, G) {
     var s = G.s, n = Math.ceil(st.wraps - 1e-6);
     if (n <= 0) return;
     var y = G.y(ringU(n - 1));
-    if (st.knot > 0.02 && st.hold < 0.5 && st.drop < 0.02) {   // the little-finger knot, sitting on the top turn
+    if (st.knot > 0.02 && st.held < 0.5 && slack(st) < 0.02 && away(st) < 0.02) {   // the little-finger knot, sitting on the top turn
       ctx.globalAlpha = st.knot; ctx.strokeStyle = BAND; ctx.lineWidth = 3 * s;
       ctx.beginPath(); ctx.ellipse(CX + 15 * s, y - 2 * s, 5 * s, 3 * s, 0.5, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
     }
-    if (st.drop > 0.02) return;
+    if (slack(st) > 0.02 || away(st) > 0.02) return;
     if (st.tuck > 0.02) {
       ctx.globalAlpha = st.tuck; ctx.strokeStyle = BAND; ctx.lineWidth = 3 * s;
       ctx.beginPath(); ctx.moveTo(CX + 14 * s, y); ctx.quadraticCurveTo(CX + 18 * s, y - 16 * s, CX + 8 * s, y - 24 * s * st.tuck); ctx.stroke(); ctx.globalAlpha = 1;
@@ -277,35 +309,17 @@
     ctx.bezierCurveTo(CX + 70 * s, G.y(-100), CX + 90 * s, G.y(60), CX + 12 * s, G.y(86));
     ctx.stroke(); ctx.restore();
   }
-  function bowl(ctx, st, part) {
-    if (st.bowl < 0.02) return;
-    var y = 318, rx = 168;
-    ctx.save(); ctx.translate(-(1 - ease(st.bowl)) * 440, 0);
-    if (part === "back") {
-      ctx.fillStyle = "#E6DECF"; ctx.beginPath(); ctx.ellipse(CX, y, rx, 24, 0, 0, Math.PI * 2); ctx.fill();
-    } else {
-      ctx.fillStyle = "#FFFFFF";
-      ctx.beginPath(); ctx.ellipse(CX, y, rx, 24, 0, 0, Math.PI); ctx.lineTo(CX - rx, y);
-      ctx.bezierCurveTo(CX - rx + 6, y + 70, CX - 60, y + 80, CX, y + 80); ctx.bezierCurveTo(CX + 60, y + 80, CX + rx - 6, y + 70, CX + rx, y);
-      ctx.fill();
-      ctx.strokeStyle = "#283A6E"; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.ellipse(CX, y + 14, rx - 6, 26, 0, 0.15, Math.PI - 0.15); ctx.stroke();
-      ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(CX, y, rx, 24, 0, 0, Math.PI); ctx.stroke();
-    }
-    ctx.restore();
-  }
   function plate(ctx, st) {   // rice waiting for the sauce
     if (st.plate < 0.02) return;
     ctx.save(); ctx.translate((1 - ease(st.plate)) * 440, 0);
     ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.ellipse(CX + 30, 364, 150, 22, 0, 0, 6.283); ctx.fill(); ctx.strokeStyle = "#283A6E"; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = "#F1E8CF"; ctx.strokeStyle = "#D9CCA6"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(CX + 34, 360, 92, 24, 0, Math.PI, 2 * Math.PI); ctx.ellipse(CX + 34, 360, 92, 9, 0, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
-    if (st.pour > 0.12) { ctx.fillStyle = (C[st.contents] || C.curry)[0]; ctx.beginPath(); ctx.ellipse(CX + 52 * st.size, 341, 34 * ease(st.pour), 7 * ease(st.pour), 0, 0, 6.283); ctx.fill(); }
+    if (st.pour > 0.12) { ctx.fillStyle = (C[st.contents] || C.curry)[0]; ctx.beginPath(); ctx.ellipse(CX + 104 * st.size, 343, 34 * ease(st.pour), 7 * ease(st.pour), 0, 0, 6.283); ctx.fill(); }
     ctx.restore();
   }
   function miniBag(ctx, st, G) {
     if (st.piggy < 0.02) return;
-    var s = G.s * 0.36, f = beside(st), out = ease(clamp(st.pfall * 2)), down = ease(clamp(st.pfall * 2 - 1)), up = st.bowl > 0.5;
+    var s = G.s * 0.36, f = beside(st), out = ease(clamp(st.pfall * 2)), down = ease(clamp(st.pfall * 2 - 1)), up = false;
     var x = CX + 46 * G.s * Math.cos(st.pfall > 0 ? 0 : f) + (1 - ease(st.piggy)) * 190 * G.s + out * (up ? 130 : 118), top = G.y(60) - 50 * s;
     top += up ? -20 * out : (354 - 324 * s - top) * down;
     var held = st.piggy < 0.999 || st.pfall > 0 ? Math.min(1, st.pfall > 0 ? st.pfall * 8 : (1 - st.piggy) * 5) * (up ? 1 : 1 - clamp(st.pfall * 8 - 7)) : 0;
@@ -328,7 +342,7 @@
     var tip = function () {   // folded down beside the neck when fold > 0, and then it goes round with it
       ctx.save();
       if (st.fold > 0.001) {
-        var px = CX, py = G.y(40), ef = ease(st.fold), c = st.drop > 0 ? 1 : Math.cos(beside(st)), cc = Math.abs(c) < 0.12 ? 0.12 : c;
+        var px = CX, py = G.y(40), ef = ease(st.fold), c = st.whirl > 0 ? Math.cos(beside(st)) : 1, cc = Math.abs(c) < 0.12 ? 0.12 : c;
         ctx.translate(px + 4 * s * ef * c, py); ctx.scale(lerp(1, cc, clamp(ef * 4 - 3)), 1); ctx.rotate(ef * Math.PI * 0.96); ctx.scale(1 - 0.55 * ef, 1); ctx.translate(-px, -py);
       }
       tipPath(ctx, st, G, u0); plastic(ctx, s);
@@ -348,7 +362,7 @@
     // the far side of the band, and whatever is round the back, go behind the plastic
     if (st.piggy > 0.02 && behind && st.pfall === 0) miniBag(ctx, st, G);
     if (tipBack) tip();
-    rings(ctx, st, G, "back"); lockLoop(ctx, st, G, "back");
+    rings(ctx, st, G, "back"); lockLoop(ctx, st, G, "back"); freeLoop(ctx, st, G, "back");
     var clip = function () { bodyPath(ctx, st, G, 38); };
     bodyPath(ctx, st, G, 38); ctx.fillStyle = PLASTIC; ctx.fill();
     folds(ctx, st, G, false);
@@ -359,18 +373,12 @@
     folds(ctx, st, G, true);
     shine(ctx, G);
     if (st.piggy > 0.02 && !(behind && st.pfall === 0)) miniBag(ctx, st, G);
-    if (cutBand(st)) blade(ctx, st, -1);   // one blade goes under the turns
-    rings(ctx, st, G, "front"); lockLoop(ctx, st, G, "front");
+    rings(ctx, st, G, "front"); lockLoop(ctx, st, G, "front"); freeLoop(ctx, st, G, "front");
     knotTail(ctx, st, G);
     string(ctx, st, G);
-    if (st.corner > 0.01) {
-      ctx.fillStyle = "#FBF6EC"; ctx.globalAlpha = st.corner;
-      ctx.beginPath(); ctx.moveTo(CX + 44 * s, G.y(322)); ctx.lineTo(CX + 66 * s, G.y(306)); ctx.lineTo(CX + 72 * s, G.y(330)); ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 1;
-    }
     if (st.pour > 0.01) {   // sauce running from the snipped corner down to the plate
-      var cx2 = CX + 52 * s, cy2 = G.y(316), far = 340 + st.lift - cy2;
-      ctx.strokeStyle = (C[st.contents] || C.curry)[0]; ctx.lineWidth = 4; ctx.lineCap = "round";
+      var f3 = foot(st)[3], cx2 = CX + (f3[0] - 5) * s, cy2 = G.y(321), far = 341 + st.lift - cy2;
+      ctx.strokeStyle = (C[st.contents] || C.curry)[0]; ctx.lineWidth = 2.6; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(cx2, cy2); ctx.lineTo(cx2, cy2 + far * Math.min(1, st.pour * st.pour * 40)); ctx.stroke();
     }
   }
@@ -394,20 +402,16 @@
       ctx.globalAlpha = 1;
     }
     ctx.fillStyle = "rgba(255,255,255,.75)"; rr(ctx, x0 + 18, 200, 8, 120, 4); ctx.fill();
-    if (st.slim > 0.5) blade(ctx, st, -1);
     if (st.drop > 0) {   // off the bottom, or cut: either way it ends up on the counter
       var d = st.drop, off = clamp((d - 0.55) / 0.45), rise = 64 * Math.sin(Math.PI * d);
       ctx.strokeStyle = BAND; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath();
-      if (st.slim > 0.5) {
-        var t = Math.min(1, d * 1.2), yy = 248 - 50 * t * (1 - t) + 116 * t * t;
-        ctx.moveTo(CX - 92 + 10 * t, yy - 6 * t); ctx.bezierCurveTo(CX - 40, yy + 14 * t, CX + 20, yy - 16 * t, CX + lerp(92, 60, t), yy + 4 * t); ctx.stroke();
-      } else if (off <= 0) {
+      if (off <= 0) {
         var b0 = lerp(248, 350, ease(d / 0.55)); ctx.moveTo(CX - 92, b0); ctx.lineTo(CX + 92, b0); ctx.stroke();
       } else { ctx.ellipse(CX + 152 * ease(off), lerp(352, 364 + rise, off * off), lerp(90, 24, ease(off)), lerp(2, 7, off), 0, 0, 6.283); ctx.stroke(); }
     } else if (st.band > 0.02) {
       var b = ease(st.band), by = lerp(-30, 248, Math.min(1, b * 1.15)), ext = lerp(108, 92, clamp(b * 8 - 7));
       var away = clamp(b * 10 - 9) * 260;
-      if (b < 0.999) { digit(ctx, CX - ext - 12 - away, by + 2, CX - 300 - away, by - 50, 24, true); digit(ctx, CX + ext + 12 + away, by + 2, CX + 300 + away, by - 50, 24, true); }
+      if (b < 0.999) [-1, 1].forEach(function (d) { var at = [CX + d * (ext + 4 + away), by + 2], w = d < 0 ? Math.PI + 0.2 : -0.2; hand(ctx, at, w, 1, false); hand(ctx, at, w, 1, true); });
       ctx.strokeStyle = BAND; ctx.lineWidth = 4; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(CX - ext, by); ctx.lineTo(CX + ext, by); ctx.stroke();
       ctx.strokeStyle = BAND2; ctx.lineWidth = 3;
@@ -512,19 +516,14 @@
     body(); ctx.strokeStyle = EDGE; ctx.lineWidth = 2; ctx.stroke();
     var h = Math.max(0, Math.min(3, st.h)), i0 = Math.min(2, Math.floor(h)), f = h - i0;
     ctx.lineCap = "round"; ctx.lineJoin = "round";
-    var cut = ease(st.sever), CUT = 15, LIMP = [];   // one handle is snipped beside the knot; its stump folds over
-    for (var q = 0; q < 30; q++) { var qa = Math.PI * Math.min(1, q / CUT); LIMP.push([CX - 80 - 24 * (1 - Math.cos(qa)), 172 - 30 * Math.sin(qa) + Math.max(0, q / CUT - 0.5) * 40]); }
-    var swing = function (fn) { ctx.save(); if (cut > 0) { ctx.translate(CX + 80, 172); ctx.rotate(cut * 3.6); ctx.translate(-CX - 80, -172); } fn(); ctx.restore(); };
     var strip = function (side, from, to) {
       var A = HS[side][i0], B = HS[side][i0 + 1];
-      var path = function () { ctx.beginPath(); for (var j = from; j < to; j++) if (side < 0 && from === 0 && cut > 0) ctx.lineTo(lerp(lerp(A[j][0], B[j][0], f), LIMP[j][0], cut), lerp(lerp(A[j][1], B[j][1], f), LIMP[j][1], cut)); else ctx.lineTo(lerp(A[j][0], B[j][0], f), lerp(A[j][1], B[j][1], f)); };
+      var path = function () { ctx.beginPath(); for (var j = from; j < to; j++) ctx.lineTo(lerp(A[j][0], B[j][0], f), lerp(A[j][1], B[j][1], f)); };
       path(); ctx.strokeStyle = "rgba(70,76,84,.5)"; ctx.lineWidth = 22; ctx.stroke();
       path(); ctx.strokeStyle = "rgba(250,252,255,.97)"; ctx.lineWidth = 18; ctx.stroke();
       path(); ctx.strokeStyle = "rgba(70,76,84,.25)"; ctx.lineWidth = 3; ctx.stroke();
     };
-    if (cut > 0) { strip(-1, 0, CUT); swing(function () { strip(-1, CUT, 30); }); } else strip(-1, 0, 30);
-    swing(function () {
-    strip(1, 0, 30);
+    strip(-1, 0, 30); strip(1, 0, 30);
     if (h > 1.5) {
       var a = clamp((h - 1.5) * 2), big = h > 2 ? 1 + (h - 2) * 0.35 : 1;
       ctx.fillStyle = "#F2F4F7"; ctx.strokeStyle = EDGE; ctx.lineWidth = 2; big *= a;
@@ -543,7 +542,6 @@
       ctx.fillStyle = "#F2F4F7"; ctx.strokeStyle = EDGE; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(CX, 104, 14, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
     }
-    });
   }
 
   /* ---------- flat bags: heat seal, staple ---------- */
@@ -609,32 +607,25 @@
       ctx.beginPath(); ctx.rect(-W, -H, 3 * W, H + tearY); ctx.clip();
       paint(); ctx.restore();
       ctx.save(); ctx.translate(x1, tearY); ctx.rotate(ease(st.tear) * 0.5); ctx.translate(-x1, -tearY - ease(st.tear) * 6);
-      digit(ctx, x0 + 26, yT + 22, x0 - 20, -200, 24, true); ctx.restore();
+      hand(ctx, [x0 + 22, yT + 16], -1.9, 1, false); hand(ctx, [x0 + 22, yT + 16], -1.9, 1, true); ctx.restore();
     } else paint();
     bar(1);
   }
 
   /* ---------- scissors and arrows ---------- */
-  // Blades close on what is between them, so one goes in front and one behind. Seen from that side they look nearly shut.
+  // one blade in front of the plastic and one behind, seen nearly edge-on; only the points do the cutting
   function blade(ctx, st, sg) {
     if (st.scis < 0.02) return;
-    var L = st.slim ? 130 : 150, open = st.sc * 0.5, far = (1 - ease(st.scis)) * 420;
-    ctx.save(); ctx.translate(st.sx, st.sy); ctx.rotate(st.sa * Math.PI / 180); ctx.translate(-far, 0); ctx.scale(1, 0.42);
-    ctx.rotate(sg * (0.03 + open / 2));
-    ctx.fillStyle = sg < 0 ? "#C6CDD6" : "#DCE1E7"; ctx.beginPath(); ctx.moveTo(-6, -sg * 6); ctx.lineTo(L, sg * 1.5); ctx.lineTo(L * 0.12, sg * 16); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "#7C8794"; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.strokeStyle = sg < 0 ? "#1F5C98" : "#2F6FB0"; ctx.lineWidth = 10; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-28, sg * 14); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(-48, sg * 24, 22, 15, sg * 0.2, 0, Math.PI * 2); ctx.stroke();
-    if (sg > 0) { ctx.fillStyle = "#1E4F84"; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill(); }
+    var L = 96, open = st.sc * 0.42, far = (1 - ease(st.scis)) * 300;
+    ctx.save(); ctx.translate(st.sx, st.sy); ctx.rotate(st.sa * Math.PI / 180); ctx.translate(-far, 0); ctx.scale(1, 0.5);
+    ctx.rotate(sg * (0.02 + open / 2));
+    ctx.fillStyle = sg < 0 ? "#C6CDD6" : "#DCE1E7"; ctx.beginPath(); ctx.moveTo(-5, -sg * 5); ctx.lineTo(L, sg * 1.2); ctx.lineTo(L * 0.12, sg * 12); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#7C8794"; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.strokeStyle = sg < 0 ? "#1F5C98" : "#2F6FB0"; ctx.lineWidth = 8; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-22, sg * 12); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(-38, sg * 21, 17, 13, sg * 0.2, 0, Math.PI * 2); ctx.stroke();
+    if (sg > 0) { ctx.fillStyle = "#1E4F84"; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
-  }
-  function scissors(ctx, st) {
-    blade(ctx, st, 1);
-    if (st.sc > 0.5 && st.scis > 0.9 && !st.slim) {   // cut line
-      ctx.save(); ctx.setLineDash([6, 6]); ctx.strokeStyle = "rgba(200,16,46,.75)"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(st.sx + 10, st.sy); ctx.lineTo(st.kind === "handles" ? st.sx + 165 : st.sx + 320, st.sy); ctx.stroke(); ctx.restore();
-    }
   }
   function arrow(ctx, pts, a) {
     if (a <= 0) return;
@@ -649,9 +640,11 @@
   function arrows(ctx, st, a) {
     var G = geo(st), s = G.s, k = st.arrows;
     if (!k) return;
-    if (k === "spin") arrow(ctx, arc(CX, G.y(220), 130 * s, 22 * s, Math.PI - 0.3, 0.3), a);
-    else if (k === "unspin") arrow(ctx, arc(CX, G.y(220), 130 * s, 22 * s, 0.3, Math.PI - 0.3), a);
-    else if (k === "up") arrow(ctx, [[CX + 46 * s, G.y(70)], [CX + 46 * s, G.y(-30)]], a);
+    if (k === "swing") return;
+    if (k === "loop") arrow(ctx, [[CX + 30 * s, G.y(96)], [CX + 120 * s, G.y(80)]], a);
+    else if (k === "over") arrow(ctx, arc(CX + 10 * s, G.y(44), 128 * s, 112 * s, -0.1, -2.5), a);
+    else if (k === "up") arrow(ctx, [[CX + 70 * s, G.y(70)], [CX + 70 * s, G.y(-30)]], a);
+    else if (k === "open") { arrow(ctx, [[CX - 40, 78], [CX - 110, 78]], a); arrow(ctx, [[CX + 40, 78], [CX + 110, 78]], a); }
     else if (k === "out") { arrow(ctx, [[CX - 60, 52], [CX - 120, 40]], a); arrow(ctx, [[CX + 60, 52], [CX + 120, 40]], a); }
     else if (k === "pullend") arrow(ctx, [[CX + 40 * s, G.y(40)], [CX + 120 * s, G.y(10)]], a);
     else if (k === "tug") arrow(ctx, [[CX + 50 * s, G.y(80)], [CX + 50 * s, G.y(-30)]], a);
@@ -678,46 +671,60 @@
     if (st.kind === "roll") return [CX, 60 + ease(st.roll) * 92];
     return [CX, geo(st).y(st.fold > 0.5 ? 36 : 12)];
   }
+  var LEFT = Math.PI + 0.12;
+  // every hand on a banded bag: [where, which way its arm runs, how far in it is]
+  function handsOn(st, G) {
+    var s = G.s, v = [], h = st.hands || {}, at, w, e;
+    if (h.neck > 0.02) v.push([[CX - 4 * s, G.y(108)], LEFT, h.neck]);
+    if (h.mouth > 0.02) v.push([grip(st), st.lift > 0 ? -1.3 : LEFT + 0.35, h.mouth]);
+    if (h.band > 0.02) v.push([bandAt(st, G), 0.22, h.band]);
+    if (h.loop > 0.02) {
+      if (st.grab === "lock") { e = loopAt(st); at = [CX + e[1] * s, G.y(e[0])]; w = -0.35; }
+      else if (st.grab === "fold") { e = Math.PI * 0.96 * ease(st.fold); at = [CX + (4 + 36 * Math.sin(e)) * s, G.y(40 - 36 * Math.cos(e))]; w = lerp(-0.9, 0.1, ease(st.fold)); }
+      else if (st.grab === "end") { at = [CX + (14 + 70 * st.pull) * s, G.y(ringU(turnsOf(st) - 1)) - (st.tuck > 0 ? 22 * st.tuck : 0) * s - 30 * s * st.pull]; w = -0.3; }
+      else if (st.grab === "straw") { at = [CX + 10 * s, G.y(-52) - (1 - st.straw) * 360]; w = -0.9; }
+      else if (away(st) > 0 || st.un >= 2) { e = coilsAt(st, G); at = [e[0] + (16 + 8 * e[2]) * s, e[1]]; w = -0.3; }
+      else { at = loopEnd(st, G); w = lerp(0.05, -1.15, ease(clamp(st.un - 1))); }
+      v.push([at, w, h.loop]);
+    }
+    if (h.sides > 0.02) [-1, 1].forEach(function (d) { v.push([[CX + d * (wAt(14, st) / 2 - 3) * s, G.y(14)], d < 0 ? Math.PI + 0.4 : -0.4, h.sides]); });
+    return v;
+  }
+  function bandAt(st, G) { var n = turnsOf(st); return [CX + lerp(120, 236, st.whirl) * G.s, lerp(G.y(ringU(n - 1)) + 4, G.y(12) + 150 * G.s, st.whirl)]; }
   function render(ctx, st, seed, a) {
-    var G = geo(st), slimBand = st.slim > 0.5 && (st.kind === "roll" || cutBand(st));
-    // up in the hand: to turn, to have a bowl slid under it, or over the plate
-    var rise = 10 * ease(st.hang || 0) + 76 * Math.sin(Math.PI * st.bowl) + st.lift + 8 * st.string * (1 - st.bowl) + (st.kind === "roll" && st.slim < 0.5 ? 64 * Math.sin(Math.PI * st.drop) : 0);
+    var G = geo(st), cam = st.cam || [1, CX, 200, CX, 200], balloon = st.kind === "balloon";
+    var rise = 70 * st.whirl + st.lift + 8 * st.string + (st.kind === "roll" ? 64 * Math.sin(Math.PI * st.drop) : 0);
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#FBF6EC"; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#EFE4CF"; ctx.fillRect(0, 334, W, 66);
-    if (st.bowl < 0.5) {
-      ctx.save(); ctx.filter = "none"; ctx.translate(CX, 356); ctx.scale(1, 0.1);
-      var wide = (st.kind === "knot" ? 92 : st.kind === "balloon" ? 112 * st.size : 112) + rise * 0.2, g = ctx.createRadialGradient(0, 0, wide * 0.55, 0, 0, wide);
-      g.addColorStop(0, "rgba(90,60,30," + 0.42 * (1 - Math.min(0.8, rise / 110)) + ")"); g.addColorStop(1, "rgba(90,60,30,0)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, wide, 0, 6.283); ctx.fill(); ctx.restore();
-    }
-    bowl(ctx, st, "back"); plate(ctx, st);
-    var at = grip(st), way;
+    ctx.save(); ctx.translate(cam[3], cam[4]); ctx.scale(cam[0], cam[0]); ctx.translate(-cam[1], -cam[2]);
+    ctx.fillStyle = "#EFE4CF"; ctx.fillRect(-900, 334, W + 1800, 900);
+    ctx.save(); ctx.translate(CX, 356); ctx.scale(1, 0.1);
+    var wide = (st.kind === "knot" ? 92 : balloon ? 116 * st.size : 112) + rise * 0.2, g = ctx.createRadialGradient(0, 0, wide * 0.55, 0, 0, wide);
+    g.addColorStop(0, "rgba(90,60,30," + 0.42 * (1 - Math.min(0.8, rise / 110)) + ")"); g.addColorStop(1, "rgba(90,60,30,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, wide, 0, 6.283); ctx.fill(); ctx.restore();
+    plate(ctx, st);
+    var at = grip(st), way, ends = st.kind === "handles" ? handEnds(st) : null, hs;
     if (st.kind === "knot") { var WAY = [-1.57, -2.85, -0.75, -1.3], k0 = Math.min(2, Math.floor(st.k)); way = lerp(WAY[k0], WAY[k0 + 1], st.k - k0); }
+    hs = balloon ? handsOn(st, G) : ends ? ends.map(function (p, i) { return [p, i ? -0.62 : -2.52, st.hand]; }) : [[at, way === undefined ? -1.3 : way, st.hand]];
     ctx.save(); ctx.translate(0, -rise);
-    if (st.sever > 0.001 && st.kind !== "handles") {
-      var y = st.sy, e = ease(st.sever);
-      ctx.save(); ctx.beginPath(); ctx.rect(0, y, W, H); ctx.clip(); drawScene(ctx, st, seed); ctx.restore();
-      if (e < 0.995) {   // what came off goes with the hand that held it
-        ctx.save(); ctx.translate(-170 * e, -260 * e); ctx.translate(CX, y); ctx.rotate(-0.25 * e); ctx.translate(-CX, -y);
-        pinch(ctx, at, 1, false, way);
-        ctx.save(); ctx.beginPath(); ctx.rect(-200, -300, W + 400, 300 + y); ctx.clip(); drawScene(ctx, st, seed); ctx.restore();
-        pinch(ctx, at, 1, true, way); ctx.restore();
-      }
-    } else {
-      var ends = st.kind === "handles" ? handEnds(st) : null;
-      if (ends) ends.forEach(function (p, i) { if (st.hand > 0.02) digit(ctx, p[0] + 4, p[1] - (1 - st.hand) * 200, p[0] + (i ? 60 : -60), p[1] - 260, 22, false); });
-      else pinch(ctx, at, st.hand, false, way);
-      if (!slimBand) blade(ctx, st, -1);
-      drawScene(ctx, st, seed);
-      if (st.kind === "balloon") finger(ctx, st, G);
-      if (ends) ends.forEach(function (p, i) { if (st.hand > 0.02) digit(ctx, p[0] - 4, p[1] + 2 - (1 - st.hand) * 200, p[0] + (i ? 30 : -30), p[1] - 260, 24, true); });
-      else pinch(ctx, at, st.hand, true, way);
-    }
+    hs.forEach(function (h) { hand(ctx, h[0], h[1], h[2], false); });
+    var sw = balloon && st.whirl > 0 ? swingOf(st) : null, ba = balloon ? bandAt(st, G) : null, near = sw && Math.sin(sw.a) > 0;
+    if (near) elastic(ctx, st, G, ba, st.hands.band);
+    ctx.save();
+    if (sw) { ctx.translate(CX, G.y(12)); ctx.rotate(sw.a); ctx.scale(1, sw.f); ctx.translate(-CX, -G.y(12)); }
+    if (st.scis > 0.02) { ctx.save(); ctx.translate(0, rise); blade(ctx, st, -1); ctx.restore(); }
+    drawScene(ctx, st, seed);
     ctx.restore();
-    bowl(ctx, st, "front");
-    scissors(ctx, st);
-    arrows(ctx, st, a);
+    if (balloon && !near) elastic(ctx, st, G, ba, st.hands.band);
+    hs.forEach(function (h) { hand(ctx, h[0], h[1], h[2], true); });
+    ctx.restore();
+    if (st.scis > 0.02) {
+      var r = st.sa * Math.PI / 180, f = 38 + (1 - ease(st.scis)) * 300;
+      blade(ctx, st, 1);
+      hand(ctx, [st.sx - Math.cos(r) * f, st.sy - Math.sin(r) * f], r + Math.PI, 1, true);
+    }
+    ctx.save(); ctx.translate(0, -rise); arrows(ctx, st, a); ctx.restore();
+    ctx.restore();
   }
 
   /* ---------- players ---------- */
@@ -729,33 +736,51 @@
     var base = merge(merge(DEF, tie.base), {kind: tie.kind});
     states[0] = merge(base, steps[0].s); froms[0] = states[0];
     for (i = 1; i < n; i++) {
-      var r = steps[i].s.reset;
-      froms[i] = (r !== undefined) ? merge(states[r], {arrows: "", bowl: 0, scis: 0, sever: 0}) : states[i - 1];
-      states[i] = merge(froms[i], steps[i].s);
-      if (steps[i].s.scis === 1) froms[i] = merge(froms[i], {sx: states[i].sx, sy: states[i].sy, sa: states[i].sa, slim: states[i].slim, sc: 1});
+      states[i] = merge(states[i - 1], steps[i].s);
+      froms[i] = steps[i].ms ? states[i - 1] : states[i];
+      if (steps[i].s.scis === 1) froms[i] = merge(froms[i], {sx: states[i].sx, sy: states[i].sy, sa: states[i].sa, sc: 1});
     }
-    var turns = function (k) { return k > 0 && k < n && tie.kind === "balloon" && !states[k].slide && (froms[k].twist !== states[k].twist && steps[k].p !== "scis" || froms[k].wraps !== states[k].wraps); };
-    var bands = function (k) { return turns(k) && froms[k].wraps !== states[k].wraps; };
-    var locks = function (k) { return k > 0 && k < n && froms[k].lock !== states[k].lock && !states[k].slide; };
-    var same = function (k) { return k + 1 < n && steps[k + 1].p === steps[k].p && steps[k + 1].s.reset === undefined; };
-    var rest = steps.map(function (st, k) {
-      var t = states[k], f = {hand: 0, hang: 0, hold: 0}, cutting = st.p === "scis" && t.scis > 0.5 && !t.slim;
-      if (t.arrows === "sip") return f;
+    var ch = function (k, key) { return k > 0 && k < n && froms[k][key] !== states[k][key]; };
+    var whirls = function (k) { return tie.kind === "balloon" && ch(k, "wraps") && !ch(k, "finger") && states[k].wraps > froms[k].wraps; };
+    var needs = steps.map(function (st, k) {   // which hands each step takes
+      var t = states[k], f = {hand: 0, neck: 0, loop: 0, mouth: 0, band: 0, sides: 0, grab: "", cam: 0};
       if (tie.kind === "balloon") {
-        if (same(k) && (turns(k + 1) || turns(k) && (states[k + 1].fold !== t.fold || states[k + 1].piggy !== t.piggy || states[k + 1].knot !== t.knot)) && t.g === 1) f.hand = f.hang = 1;
-        if (t.finger || same(k) && t.wraps > 0 && t.lock !== 1 && (bands(k + 1) || locks(k + 1) || bands(k) && f.hand)) f.hold = 1;
-        if (cutting || t.lift > 0) f.hand = 1;
-      } else if (tie.kind === "knot") f.hand = cutting || st.p !== "scis" && t.k < 3 ? 1 : 0;
-      else if (tie.kind === "handles") f.hand = st.p !== "scis" && t.h < 3 && !t.bow ? 1 : 0;
-      else if (tie.kind === "flat") f.hand = cutting ? 1 : 0;
+        if (whirls(k)) { f.mouth = f.band = 1; f.cam = 2; }
+        else if (ch(k, "lock")) { f.neck = f.loop = 1; f.grab = "lock"; f.cam = 1; }
+        else if (ch(k, "pull") || ch(k, "tuck")) { f.neck = f.loop = 1; f.grab = "end"; f.cam = 1; }
+        else if (ch(k, "finger") && t.finger || ch(k, "knot") && t.knot) { f.mouth = f.band = 1; f.cam = 1; }
+        else if (ch(k, "fold")) { f.neck = f.loop = 1; f.grab = "fold"; f.cam = 1; }
+        else if (ch(k, "straw") && t.g === 1 && !ch(k, "g") || ch(k, "straw") && !t.straw) { f.neck = f.loop = 1; f.grab = "straw"; }
+        else if (ch(k, "un") || ch(k, "off") || ch(k, "loose")) { f.neck = f.loop = 1; f.cam = 1; }
+        else if (ch(k, "g") || ch(k, "folds") || ch(k, "taut")) f.sides = 1;
+        else if (k === 0 && st.p === "hand" && t.wraps && !t.straw) f.cam = 1;
+        if (t.lift > 0) { f.mouth = 1; f.cam = t.scis > 0 || ch(k, "scis") ? 3 : 0; }
+      } else if (tie.kind === "knot") f.hand = ch(k, "k") ? 1 : 0;
+      else if (tie.kind === "roll") f.hand = ch(k, "drop") ? 1 : 0;
+      else if (tie.kind === "handles") f.hand = ch(k, "h") || ch(k, "bow") ? 1 : 0;
       return f;
     });
+    var KEYS = ["hand", "neck", "loop", "mouth", "band", "sides"], NONE = {hand: 0, neck: 0, loop: 0, mouth: 0, band: 0, sides: 0};
+    var rest = steps.map(function (st, k) {   // and which stay on for the next one
+      var f = {}, nx = k + 1 < n && steps[k + 1].ms ? needs[k + 1] : NONE;
+      KEYS.forEach(function (q) { f[q] = needs[k][q] && nx[q] ? 1 : 0; });
+      if (states[k].un === 2 || nx.grab !== needs[k].grab) f.loop = 0;
+      if (tie.kind === "balloon" && states[k].lift > 0) f.mouth = 1;
+      return f;
+    });
+    function camera(st, c) {
+      var G = geo(st), s = G.s;
+      return c === 1 ? [1.5 / s, CX, G.y(50), CX, 190] : c === 2 ? [0.52 / s, CX, G.y(12) - 70, CX, 186] : c === 3 ? [1.9, CX + 70, 300, CX - 20, 210] : [1, CX, 200, CX, 200];
+    }
     function holding(st, k, p) {   // hands come and go at the ends of a step and hold on through the middle
-      var b = rest[k], f = k && steps[k].s.reset === undefined ? rest[k - 1] : k ? {hand: 0, hang: 0, hold: 0} : b, inn = clamp(p * 7), out = clamp((1 - p) * 7);
-      var via = function (key, on) { return on ? (p < 0.5 ? lerp(f[key], 1, inn) : lerp(b[key], 1, out)) : lerp(f[key], b[key], inn); };
-      var T = states[k], F = froms[k], spin = turns(k), act = tie.kind === "knot" ? F.k !== T.k : tie.kind === "handles" ? F.h !== T.h || F.bow !== T.bow : tie.kind === "roll" ? T.drop !== F.drop && !T.slim : F.bowl !== T.bowl || F.slide !== T.slide;
-      st.hand = via("hand", spin || act); st.hang = via("hang", spin); st.hold = via("hold", bands(k) || locks(k));
-      st.whirl = spin ? Math.min(inn, out) : 0;
+      var b = rest[k], f = k && steps[k].ms ? rest[k - 1] : NONE, inn = clamp(p * 7), out = clamp((1 - p) * 7), H = {}, spin = whirls(k);
+      KEYS.forEach(function (q) { H[q] = needs[k][q] ? (p < 0.5 ? lerp(f[q], 1, inn) : lerp(b[q], 1, out)) : lerp(f[q], b[q], inn); });
+      st.hands = H; st.hand = H.hand; st.held = H.band; st.grab = needs[k].grab || (k ? needs[k - 1].grab : "");
+      st.whirl = spin ? ease(Math.min(inn, out)) : 0;
+      st.orbit = spin ? (st.wraps - froms[k].wraps) / (states[k].wraps - froms[k].wraps) * Math.round(states[k].wraps - froms[k].wraps) : 0;
+      var c1 = camera(st, needs[k].cam), c0 = k && steps[k].ms ? camera(st, needs[k - 1].cam % 2 ? needs[k - 1].cam : 0) : c1, ms = steps[k].ms || 1, e = ease(clamp(p * ms / 600));
+      if (spin && (1 - p) * ms < 700) { c0 = camera(st, 0); e = ease(clamp((1 - p) * ms / 700)); }   // the far view is for the swing; come back in when it is over
+      st.cam = c0.map(function (v, i) { return i ? lerp(v, c1[i], e) : Math.exp(lerp(Math.log(v), Math.log(c1[0]), e)); });
     }
     var cur = 0, t0 = 0, playing = false, visible = false, userPaused = false, hands = null, holdUntil = 0, dpr = 1, dirty = true;
     function size() {
@@ -773,7 +798,7 @@
       dirty = true;
     }
     function draw(k, p) {
-      var st = mix(froms[k], states[k], ease(p));
+      var st = mix(froms[k], states[k], ease(clamp(p * 1.16 - 0.08)));
       st.kind = tie.kind; holding(st, k, p);
       render(ctx, st, seed, Math.min(1, p * 3));
     }

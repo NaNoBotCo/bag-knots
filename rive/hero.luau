@@ -6,7 +6,7 @@
 local B = require('bag')
 
 local S = 1.55
-local BAG: B.State = { g = 1, air = 1, turn = 3, wraps = 4, lock = 1, bowl = 0, sever = 0 }
+local BAG: B.State = { g = 1, air = 1, turn = 3, wraps = 4, lock = 1 }
 local TOP = 301
 local HOME = Vector.xy(456, 634)
 local SHOULDER = Vector.xy(398, 770)

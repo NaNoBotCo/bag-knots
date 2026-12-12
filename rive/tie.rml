@@ -14,16 +14,14 @@
         </StateMachine>
     </Artboard>
 
-    <!-- step: where the hands are. jumpTo: the page asks for a step, -1 when none. note 1: cut above the band. -->
+    <!-- step: where the hands are. jumpTo: the page asks for a step, -1 when none. -->
     <ViewModel defaultInstanceId="0:41" name="Tie" id="0:40">
         <ViewModelPropertyNumber name="step" id="0:44"/>
         <ViewModelPropertyNumber name="jumpTo" id="0:45"/>
-        <ViewModelPropertyNumber name="note" id="0:46"/>
         <ViewModelPropertyBoolean name="calm" id="0:47"/>
         <ViewModelInstance exports="true" name="Default" id="0:41">
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:44"/>
             <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:45"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:46"/>
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:47"/>
         </ViewModelInstance>
     </ViewModel>

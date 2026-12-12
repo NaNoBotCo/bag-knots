@@ -93,13 +93,10 @@ canvas.hands{display:none;cursor:grab}
 .sauce span{color:#F4C9B8}
 .sauce small{font-size:14px;color:#F6E2D6;line-height:1.45}
 /* scissors */
-.scis-g{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:20px;align-items:center}
-.scis-g>img{width:100%;height:auto}
-@media (max-width:720px){.scis-g{grid-template-columns:1fr}}
 .rules{max-width:46em;padding-left:1.4em}
 .rules li{margin:.45em 0}
 .tbl{overflow-x:auto;margin:22px 0}
-table{border-collapse:collapse;width:100%;min-width:520px;background:#fff;border-radius:12px;overflow:hidden}
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:12px;overflow:hidden}
 th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
 thead th{background:var(--ind);color:#fff}
 .src li{margin:.4em 0}

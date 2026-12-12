@@ -1,20 +1,16 @@
 -- The curry bag both scenes share, as a round body that turns. Unscaled, the bag
 -- is 480 x 400 with its middle at x 240 and the tip of its mouth at y 30.
 --
--- How it moves: a hand pinches the mouth and stays still. The bag turns under
--- it, so the neck twists. A finger holds one end of the band still and the
--- turning neck winds the band on. Everything painted on the bag has an angle
--- round it and shows only when it faces the front. The curry turns late, climbs
--- the wall when it spins, and its amount never changes.
+-- The band: wound on the neck, then its last loop goes over the mouth and lies
+-- across the other turns. That loop is the lock. Pulled out and taken back over
+-- the mouth, it frees the rest, which go slack and lift off. Curry turns late,
+-- and its amount never changes.
 
 local CX = 240
 local TOP = 30
 local FULL = 168 -- how high the curry stands in the open bag
 
-export type State = {
-    g: number, air: number, turn: number, wraps: number, lock: number,
-    bowl: number, sever: number,
-}
+export type State = { g: number, air: number, turn: number, wraps: number, lock: number }
 
 export type Bit = { a: number, u: number, d: number, r: number, kind: number, col: Color, rot: number }
 
@@ -22,12 +18,15 @@ export type Sack = {
     lean: number, leanV: number, slosh: number, sloshV: number, squash: number, squashV: number,
     t: number, tipOff: number, hung: number, rise: number,
     dir: number, angle: number, omega: number, curryA: number, curryW: number,
+    -- 'wind': going on or not there. 'tied': locked. 'loop': the last loop is in the fingers. 'slack': open turns round the neck.
+    band: string, loop: Vector, coil: Vector, slack: number, snap: number,
     bits: { Bit }, pool: { Path }, used: number,
     fill: Paint, line: Paint, soft: Paint,
 }
 
 local BANDC = Color.rgb(224, 122, 31)
 local BANDD = Color.rgb(184, 91, 16)
+local LOOPC = Color.rgb(246, 160, 68)
 local EDGE = Color.rgba(70, 76, 84, 150)
 local CURRY = Color.rgb(224, 96, 31)
 local CURRYD = Color.rgb(186, 66, 16)
@@ -42,13 +41,12 @@ local function ease(t: number): number
     return 0.5 - 0.5 * math.cos(math.pi * clamp(t, 0, 1))
 end
 local function copy(s: State): State
-    return { g = s.g, air = s.air, turn = s.turn, wraps = s.wraps, lock = s.lock, bowl = s.bowl, sever = s.sever }
+    return { g = s.g, air = s.air, turn = s.turn, wraps = s.wraps, lock = s.lock }
 end
 local function mix(a: State, b: State, t: number): State
     return {
         g = lerp(a.g, b.g, t), air = lerp(a.air, b.air, t), turn = lerp(a.turn, b.turn, t),
         wraps = lerp(a.wraps, b.wraps, t), lock = lerp(a.lock, b.lock, t),
-        bowl = lerp(a.bowl, b.bowl, t), sever = lerp(a.sever, b.sever, t),
     }
 end
 
@@ -67,7 +65,6 @@ local function wTied(u: number, s: State): number
 end
 local function wAt(u: number, s: State): number
     local w = lerp(150 + 50 * math.min(1, u / 290), wTied(u, s), ease(s.g))
-    if u > 290 then w = w * math.sqrt(math.max(0, 1 - ((u - 290) / 34) ^ 2)) end
     return w
 end
 -- a point of the bag: offset from the middle, height u. Standing, its foot stays
@@ -91,7 +88,7 @@ local function volume(u0: number, s: State): number
     end
     return v
 end
-local AMOUNT = volume(FULL, { g = 0, air = 0, turn = 0, wraps = 0, lock = 0, bowl = 0, sever = 0 })
+local AMOUNT = volume(FULL, { g = 0, air = 0, turn = 0, wraps = 0, lock = 0 })
 local function level(s: State): number
     local v = 0
     for u = 322, 90, -4 do
@@ -173,11 +170,11 @@ end
 local function bodyPts(self: Sack, s: State): { Vector }
     local v: { Vector } = {}
     for u = 38, 290, 4 do table.insert(v, pt(self, wAt(u, s) / 2, u, s)) end
-    local wb = wAt(290, s) / 2
-    for i = 0, 20 do
-        local a = math.pi * i / 20
-        table.insert(v, pt(self, wb * math.cos(a), 290 + 34 * math.sin(a), s))
-    end
+    -- it stands on its seam, and the seam's two ends poke out as corners
+    local w = wAt(290, s) / 2
+    local foot = { { w * 0.985, 304 }, { w + 1, 314 }, { w + 5, 325 }, { w - 9, 322 }, { w * 0.6, 323.5 }, { 0, 324 } }
+    for i = 1, #foot do table.insert(v, pt(self, foot[i][1], foot[i][2], s)) end
+    for i = #foot - 1, 1, -1 do table.insert(v, pt(self, -foot[i][1], foot[i][2], s)) end
     for u = 290, 38, -4 do table.insert(v, pt(self, -wAt(u, s) / 2, u, s)) end
     return v
 end
@@ -188,8 +185,8 @@ local function tipPts(self: Sack, s: State): { Vector }
     for u = 40, 0, -4 do table.insert(v, pt(self, -wAt(u, s) / 2, u, s)) end
     if s.g > 0.5 then -- the ruffled edge of a gathered mouth
         local w0 = wAt(0, s)
-        for i = 1, 9 do
-            table.insert(v, pt(self, -w0 / 2 + w0 * i / 10, if i % 2 == 0 then 0 else 6 * (s.g - 0.5) * 2, s))
+        for i = 1, 9 do -- crumpled, no two waves alike
+            table.insert(v, pt(self, -w0 / 2 + w0 * i / 10, (if i % 2 == 0 then 0 else 6) * (s.g - 0.5) * 2 * (0.75 + 0.5 * ((i * 7) % 5) / 4), s))
         end
     end
     for u = 0, 40, 4 do table.insert(v, pt(self, wAt(u, s) / 2, u, s)) end
@@ -288,48 +285,94 @@ local function strand(self: Sack, r: Renderer, v: { Vector }, col: Color, w: num
     if w > 3 then paintLine(self, r, open(self, v), Color.rgba(120, 52, 6, 90), 0.8) end
 end
 local function rings(self: Sack, r: Renderer, s: State, front: boolean)
-    for i = 0, math.ceil(s.wraps - 0.000001) - 1 do
+    local n = math.ceil(s.wraps - 0.000001)
+    local L = if self.band == 'slack' then self.slack else 0
+    -- over the mouth the turns have to open wide
+    local wide = if L > 0 then clamp((TOP + 78 - self.coil.y) / 60, 0, 1) else 0
+    for i = 0, n - 1 do
         -- it runs from the finger on the right, round the back, to where it started
         local frac = clamp(s.wraps - i, 0, 1)
         local c = pt(self, 0, ringU(i), s)
-        local rx = wAt(ringU(i), s) / 2 + 2.6
-        -- turned the other way, it goes round the front first
+        local rx, ry, tilt = wAt(ringU(i), s) / 2 + 2.6, 3.4, 0
+        if L > 0 then -- nothing holds them now: they open out, each its own way
+            rx = lerp(rx, 21 + 5 * (i % 3) + 19 * wide, L)
+            ry = lerp(ry, 7 + 3 * (i % 2), L)
+            tilt = L * (if i % 2 == 1 then -0.2 else 0.16) * (1 + i * 0.15)
+            c = Vector.xy(lerp(c.x, self.coil.x + (if i % 2 == 1 then 5 else -4), L), lerp(c.y, self.coil.y + (n - 1 - 2 * i) * 4.2 * (1 - 0.4 * wide), L))
+        end
         local first, rest = math.min(1, frac * 2), math.max(0, frac * 2 - 1)
-        local cols = if front then BANDC else BANDD
         local f = if front then 1 else -1
-        if (self.dir > 0) == front then
-            if rest > 0 then strand(self, r, arc(c.x, c.y, rx, 3.4, math.pi * f, math.pi * f * (1 - rest), 10), cols, 4.5) end
+        local v: { Vector }? = nil
+        if front then
+            if rest > 0 then v = arc(0, 0, rx, ry, math.pi, math.pi * (1 - rest), 12) end
         else
-            strand(self, r, arc(c.x, c.y, rx, 3.4, 0, math.pi * f * first, 10), cols, 4.5)
+            v = arc(0, 0, rx, ry, 0, math.pi * f * first, 12)
+        end
+        if v then
+            local ct, sn = math.cos(tilt), math.sin(tilt)
+            for k, q in ipairs(v) do v[k] = Vector.xy(c.x + q.x * ct - q.y * sn, c.y + q.x * sn + q.y * ct) end
+            strand(self, r, v, if front then BANDC else BANDD, 4.5)
         end
     end
 end
 
--- where the last loop is while it goes over the tip: height and half-width
+-- tying: where the last loop is while it goes over the mouth: height and half-width
 local function loopAt(self: Sack, s: State): (number, number)
     local ut = ringU(math.max(0, math.ceil(s.wraps - 0.000001) - 1))
-    local tipR, neckR = wAt(0, s) / 2 + 7, wAt(31, s) / 2 + 3
-    local L = if s.lock > 1 then 2 - s.lock else s.lock
-    if L < 0.5 then
-        local e = ease(L / 0.5)
+    local tipR, neckR = wAt(0, s) / 2 + 7, wAt(ut - 9, s) / 2 + 3
+    if s.lock < 0.5 then
+        local e = ease(s.lock / 0.5)
         return lerp(ut, -12, e), lerp(wAt(ut, s) / 2 + 3, tipR, e)
     end
-    local e = ease((L - 0.5) / 0.5)
-    return lerp(-12, 31, e), lerp(tipR, neckR, e)
+    local e = ease((s.lock - 0.5) / 0.5)
+    return lerp(-12, ut - 9, e), lerp(tipR, neckR, e)
+end
+local function cross(self: Sack, r: Renderer, a: Vector, b: Vector, w: number)
+    local v = { a, b }
+    paintLine(self, r, open(self, v), Color.rgb(154, 74, 10), w + 1.8)
+    paintLine(self, r, open(self, v), LOOPC, w)
 end
 local function lockLoop(self: Sack, r: Renderer, s: State, front: boolean)
-    if s.lock <= 0.001 or s.lock >= 1.999 or s.wraps < 0.5 then return end
+    if self.band ~= 'wind' and self.band ~= 'tied' then return end
+    if s.lock <= 0.001 or s.wraps < 0.5 then return end
     local ut = ringU(math.ceil(s.wraps - 0.000001) - 1)
     local u, rx = loopAt(self, s)
     local c = pt(self, 0, u, s)
-    local thin = 4.2 - clamp((rx - 10) / 40, 0, 1) * 1.6 -- stretched, it thins
-    if front then
-        local n = wAt(ut, s) / 2 + 2.6
-        paintLine(self, r, open(self, { pt(self, -n, ut, s), Vector.xy(c.x - rx * 0.96, c.y) }), BANDC, thin)
-        paintLine(self, r, open(self, { pt(self, n, ut, s), Vector.xy(c.x + rx * 0.96, c.y) }), BANDC, thin)
-        paintLine(self, r, open(self, arc(c.x, c.y, rx, 4, 0, math.pi, 12)), BANDC, thin)
-    else
+    local n = wAt(ut, s) / 2 + 2.6
+    local thin = 4.4 - clamp((rx - 10) / 40, 0, 1) * 1.6 -- stretched, it thins
+    local down = ease(clamp(s.lock * 4 - 3, 0, 1))
+    if not front then
         paintLine(self, r, open(self, arc(c.x, c.y, rx, 4, math.pi, TAU, 12)), BANDD, thin)
+        return
+    end
+    if down < 1 then
+        local col = fade(BANDC, 1 - down)
+        paintLine(self, r, open(self, { pt(self, -n, ut, s), Vector.xy(c.x - rx * 0.96, c.y) }), col, thin)
+        paintLine(self, r, open(self, { pt(self, n, ut, s), Vector.xy(c.x + rx * 0.96, c.y) }), col, thin)
+    end
+    paintLine(self, r, open(self, arc(c.x, c.y, rx, 4, 0, math.pi, 12)), BANDC, thin)
+    if down > 0 then -- the one strand that lies across the others
+        local a = pt(self, -n, 85, s)
+        local b = Vector.xy(c.x + rx, c.y)
+        cross(self, r, a, a + (b - a) * down, 4.6)
+    end
+end
+-- untying: that loop, stretched from the neck to the fingers. One strand passes in front of the mouth and one behind.
+local function freeLoop(self: Sack, r: Renderer, s: State, front: boolean)
+    if self.band == 'loop' or (self.band == 'slack' and self.snap < 1) then
+        local to = self.loop
+        local e = 0
+        if self.band == 'slack' then
+            e = 1 - (1 - self.snap) ^ 3
+            to = to + (self.coil + Vector.xy(-30, -2) - to) * e
+        end
+        local at = pt(self, clamp((to.x - CX) / 6, -8, 8), if front then 76 else 60, s)
+        local d = to - at
+        local long = math.sqrt(d.x * d.x + d.y * d.y)
+        cross(self, r, at, to, lerp(4.4, 2.6, clamp(long / 130, 0, 1)))
+    elseif self.band == 'slack' and front then
+        local c = self.coil + Vector.xy(-27, 3)
+        paintLine(self, r, outline(self, arc(c.x, c.y, 17, 9, 0, TAU * 23 / 24, 23)), LOOPC, 4)
     end
 end
 
@@ -347,6 +390,7 @@ end
 local function bag(self: Sack, r: Renderer, s: State)
     rings(self, r, s, false)
     lockLoop(self, r, s, false)
+    freeLoop(self, r, s, false)
     paintFill(self, r, outline(self, bodyPts(self, s)), Color.rgba(255, 255, 255, 120))
     folds(self, r, s, false)
     contents(self, r, s)
@@ -363,6 +407,7 @@ local function bag(self: Sack, r: Renderer, s: State)
     paintLine(self, r, open(self, { pt(self, wAt(200, s) / 2 - 16, 190, s), pt(self, wAt(230, s) / 2 - 14, 226, s) }), Color.rgba(255, 255, 255, 120), 4)
     rings(self, r, s, true)
     lockLoop(self, r, s, true)
+    freeLoop(self, r, s, true)
 end
 
 -- a finger: its tip, the way back to the hand, its width
@@ -391,6 +436,52 @@ local function finger(self: Sack, r: Renderer, at: Vector, back: Vector, w: numb
     for _, k in ipairs({ 1.7, 1.95 }) do
         paintLine(self, r, open(self, { at + x * (w * k) - y * (w * 0.26), at + x * (w * k) + y * (w * 0.26) }), SKIND, 1.2)
     end
+end
+
+-- a hand: the first finger goes behind what it holds, the thumb in front, the arm runs off along way
+local function hand(self: Sack, r: Renderer, at: Vector, way: number, on: number, front: boolean)
+    if on < 0.02 then return end
+    local c, n = math.cos(way), math.sin(way)
+    local flip = if c < 0 then -1 else 1
+    local far = (1 - ease(on)) * 420
+    local function m(x: number, y: number): Vector
+        x += far
+        y *= flip
+        return Vector.xy(at.x + x * c - y * n, at.y + x * n + y * c)
+    end
+    if not front then
+        finger(self, r, m(-9, -5), m(92, -24), 22, false)
+        return
+    end
+    local v: { Vector } = {}
+    local function curve(x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, x3: number, y3: number)
+        for i = 1, 8 do
+            local t = i / 8
+            local q = 1 - t
+            table.insert(v, m(q ^ 3 * x0 + 3 * q * q * t * x1 + 3 * q * t * t * x2 + t ^ 3 * x3, q ^ 3 * y0 + 3 * q * q * t * y1 + 3 * q * t * t * y2 + t ^ 3 * y3))
+        end
+    end
+    curve(64, -36, 92, -46, 128, -40, 152, -32)
+    table.insert(v, m(1100, -62))
+    table.insert(v, m(1100, 62))
+    table.insert(v, m(152, 32))
+    curve(152, 32, 130, 50, 92, 58, 72, 44)
+    curve(72, 44, 54, 30, 52, -16, 64, -36)
+    local p = outline(self, v)
+    paintFill(self, r, p, SKIN)
+    paintLine(self, r, p, SKIND, 1.6)
+    for j = 0, 2 do
+        local e: { Vector } = {}
+        for i = 0, 19 do
+            local a = TAU * i / 20
+            local x, y = 23 * math.cos(a), 8.5 * math.sin(a)
+            table.insert(e, m(80 + j * 5 + x * 0.993 - y * 0.12, 12 + j * 13 + x * 0.12 + y * 0.993))
+        end
+        local q = outline(self, e)
+        paintFill(self, r, q, SKIN)
+        paintLine(self, r, q, SKIND, 1.6)
+    end
+    finger(self, r, m(-5, 9), m(88, 14), 24, true)
 end
 
 local function spring(x: number, v: number, target: number, k: number, c: number, dt: number): (number, number)
@@ -437,6 +528,7 @@ end
 local function new(): Sack
     return {
         lean = 0, leanV = 0, slosh = 0, sloshV = 0, squash = 0, squashV = 0, t = 0, tipOff = 0, hung = 0, rise = 0,
+        band = 'tied', loop = Vector.xy(CX, TOP + 66), coil = Vector.xy(CX, TOP + 72), slack = 0, snap = 1,
         dir = 1, angle = 0, omega = 0, curryA = 0, curryW = 0,
         bits = makeBits(), pool = {}, used = 0,
         fill = Paint.with({ style = 'fill', color = Color.rgb(255, 255, 255) }),
@@ -446,7 +538,7 @@ local function new(): Sack
 end
 
 return {
-    new = new, step = step, bag = bag, tip = tip, wAt = wAt, pt = pt, ringU = ringU, loopAt = loopAt, finger = finger,
+    new = new, step = step, bag = bag, tip = tip, wAt = wAt, pt = pt, ringU = ringU, loopAt = loopAt, finger = finger, hand = hand,
     lerp = lerp, clamp = clamp, ease = ease, copy = copy, mix = mix, fade = fade, spring = spring,
     outline = outline, open = open, arc = arc, oval = oval, box = box,
     paintFill = paintFill, paintLine = paintLine, paintSoft = paintSoft,

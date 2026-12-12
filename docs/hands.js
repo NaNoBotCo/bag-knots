@@ -1,5 +1,5 @@
 /* hands.js: the two scenes made in Rive (source in rive/): the opening, and the
-   balloon tie you work with your finger. The drawn picture and the film are there
+   balloon tie you undo, and do up again, with your finger. The drawn picture and the film are there
    first and stay if Rive does not load, if the reader asks for less motion, or if
    they are saving data. On Rive's free plan each scene opens with Rive's own
    title card, so the canvas shows from its first frame. */
@@ -50,8 +50,8 @@
     var R = window.rive, cv = card.querySelector("canvas.hands"), film = card.knot;
     var tip = card.querySelector(".try"), mine = card.querySelector(".mine");
     scene(file, cv, "Tie", "Hands", {fit: R.Fit.Contain, alignment: R.Alignment.Center}, function (vm, done) {
-      var step = vm.number("step"), go = vm.number("jumpTo"), note = vm.number("note"), on = false;
-      function say() { tip.textContent = note.value ? UI.above : UI.tries[step.value] || ""; }
+      var step = vm.number("step"), go = vm.number("jumpTo"), on = false;
+      function say() { tip.textContent = UI.tries[step.value] || ""; }
       function hands(yes) {
         on = yes;
         card.classList.toggle("by-hand", yes);
@@ -59,9 +59,9 @@
         if (yes) say();
       }
       step.on(function () { if (on) { film.sync(step.value); say(); } });
-      note.on(function () { if (on) say(); });
-      // turning the bag takes the belly of it; the strip under it still scrolls the page
-      hold(cv, function (x, y) { return y < ([1, 3, 6, 7].indexOf(step.value) < 0 ? 0.5 : 0.78); });
+      // where each step is worked: the neck up close, the mouth, the band on the counter, the swing. The rest scrolls the page.
+      var REACH = [0.74, 0.74, 0.74, 0.36, 0, 0.36, 0, 0.88, 0.74, 0.74];
+      hold(cv, function (x, y) { var n = step.value; return y < REACH[n] || n === 6 && Math.hypot(x - 0.84, (y - 0.915) * 0.83) < 0.14; });
       mine.addEventListener("click", function () { hands(true); go.value = 0; });
       card.querySelector(".play").addEventListener("click", function () { if (on) hands(false); }, true);
       card.classList.add("can"); hands(true); film.sync(0); done();

@@ -1,254 +1,212 @@
--- The balloon tie, worked by hand. One hand pinches the mouth, one finger holds
--- the band, and your finger spins the bag: the turning neck twists, then winds
--- the band on, one turn of band for each turn of the bag. Opening it is the same
--- the other way round. Steps are numbered as in tools/ties.py: 0-5 make,
--- 6-8 open by hand, 9-12 scissors.
+-- The balloon tie, worked by hand. It starts tied. Pinch the strand that lies
+-- across the others, pull it out, take it over the mouth: the rest goes slack.
+-- Lift it off, pull the mouth apart. Then tie it again: gather the mouth, hook
+-- the band, and swing the whole bag round the hand that pinches it, one turn of
+-- band for each swing. Steps are numbered as in tools/ties.py: 0-4 untie, 5-9 tie.
 
 local B = require('bag')
 
 type State = B.State
 
 local CX = 240
+local TOP = 30
 local TAU = math.pi * 2
-local NAIL_B = Vector.xy(408, 62)
-local NAIL_S = Vector.xy(80, 50)
-local SCIS_HOME = Vector.xy(60, 100)
-local BLADE = 122
-local CUT = 122
-local GRIP = 672 -- a finger has to travel this far to take the bag round once
+local REST = Vector.xy(CX + 12, TOP + 68) -- where the crossing strand lies
+local OVER = { Vector.xy(CX + 112, TOP + 46), Vector.xy(CX + 101, TOP - 32), Vector.xy(CX + 9, TOP - 66), Vector.xy(CX - 58, TOP - 22) }
+local COIL = Vector.xy(CX, TOP + 72)
+local TABLE = Vector.xy(404, 366)
+local LEFT = math.pi + 0.12
+local SWINGS = 4
+local DUR = { 0.9, 1.4, 1.2, 1.2, 0.02, 1.1, 1.1, 1, 1.3 }
+
+type Hand = { at: Vector, way: number, on: number, stick: number, job: string }
+type Cam = { k: number, w: Vector, s: Vector }
 
 type Tie = {
     context: Context?,
-    step: Property<number>?, goto: Property<number>?, note: Property<number>?, calm: Property<boolean>?,
-    at: number, from: State, to: State, p: number, auto: number, goal: number,
-    shown: State, v: number, push: number, toward: boolean,
+    step: Property<number>?, goto: Property<number>?, calm: Property<boolean>?,
+    at: number, goal: number, p: number, auto: number,
+    from: State, to: State, shown: State,
     swap: number, swapTo: number, slide: number,
-    down: boolean, grab: string, start: Vector, last: Vector, ptr: Vector, off: Vector,
-    hand: number, held: number, finger: Vector, fingerOn: number,
-    band: Vector, bandV: number, bandAt: string,
-    scis: Vector, scisA: number, scisW: number, jaw: number, cutting: boolean,
-    cutY: number, off2: number,
+    down: boolean, grab: string, start: Vector, last: Vector, ptr: Vector, off: Vector, raw: Vector,
+    over: boolean, coilV: number,
+    orbit: number, spin: number, aim: number, way: number, toward: boolean,
+    band: Vector, bandV: Vector, bandAt: string,
+    l: Hand, r: Hand, cam: Cam,
     sack: B.Sack, idle: number,
 }
 
-local function st(g: number, air: number, turn: number, wraps: number, lock: number, bowl: number, sever: number): State
-    return { g = g, air = air, turn = turn, wraps = wraps, lock = lock, bowl = bowl, sever = sever }
+local function st(g: number, air: number, turn: number, wraps: number, lock: number): State
+    return { g = g, air = air, turn = turn, wraps = wraps, lock = lock }
 end
 local S: { State } = {
-    st(0, 0, 0, 0, 0, 0, 0),
-    st(1, 1, 0, 0, 0, 0, 0),
-    st(1, 1, 3, 0, 0, 0, 0),
-    st(1, 1, 3, 0.5, 0, 0, 0),
-    st(1, 1, 6.5, 4, 0, 0, 0),
-    st(1, 1, 6.5, 4, 1, 0, 0),
-    st(1, 1, 6.5, 4, 2, 0, 0),
-    st(1, 1, 3, 0, 2, 0, 0),
-    st(0.25, 0, 0, 0, 2, 0, 0),
-    st(1, 1, 6.5, 4, 1, 1, 0),
-    st(1, 1, 6.5, 4, 1, 1, 0),
-    st(1, 1, 6.5, 4, 1, 1, 0),
-    st(0.82, 0, 6.5, 4, 1, 1, 1),
+    st(1, 1, 3, 4, 1),
+    st(1, 1, 3, 4, 1),
+    st(1, 1, 3, 4, 1),
+    st(1, 1, 1, 0, 0),
+    st(0, 0, 0, 0, 0),
+    st(0, 0, 0, 0, 0),
+    st(1, 1, 0, 0, 0),
+    st(1, 1, 0, 0.3, 0),
+    st(1, 1, 3, 4, 0),
+    st(1, 1, 3, 4, 1),
 }
 
 local HINT = Color.rgb(31, 95, 168)
 
-local function bowl(self: Tie, r: Renderer, a: number, front: boolean)
-    if a < 0.01 then return end
-    local x = CX - (1 - B.ease(a)) * 430 -- it slides along the counter while the bag is held up
-    local y, rx = 318, 168
-    if not front then
-        B.paintFill(self.sack, r, B.oval(self.sack, x, y, rx, 24), Color.rgb(230, 222, 207))
-        return
-    end
-    local v = B.arc(x, y, rx, 24, 0, math.pi, 24)
-    for i = 1, 24 do
-        local k = math.pi + math.pi * i / 24
-        table.insert(v, Vector.xy(x + rx * math.cos(k), y - 78 * math.sin(k)))
-    end
-    B.paintFill(self.sack, r, B.outline(self.sack, v), Color.rgb(255, 255, 255))
-    B.paintLine(self.sack, r, B.open(self.sack, B.arc(x, y + 15, rx - 7, 26, 0.15, math.pi - 0.15, 24)), Color.rgb(40, 58, 110), 5)
-    B.paintLine(self.sack, r, B.open(self.sack, B.arc(x, y, rx, 24, 0, math.pi, 24)), Color.rgba(0, 0, 0, 34), 2)
+local function after(n: number): number return if n == 9 then 1 else n + 1 end
+local function bez(v: { Vector }, t: number): Vector
+    local q = 1 - t
+    return v[1] * (q * q * q) + v[2] * (3 * q * q * t) + v[3] * (3 * q * t * t) + v[4] * (t * t * t)
+end
+local function len(v: Vector): number return math.sqrt(v.x * v.x + v.y * v.y) end
+local function near(a: Vector, b: Vector, d: number): boolean return len(a - b) < d end
+
+-- ---------- the view ----------
+local function pinchAt(self: Tie): Vector return B.pt(self.sack, 0, 12, self.shown) end
+local function view(self: Tie): Cam
+    local n = self.at
+    if n == 7 then return { k = 0.5, w = Vector.xy(CX, TOP + 12 - 60), s = Vector.xy(240, 180) } end
+    if n <= 2 or n >= 8 then return { k = 1.5, w = Vector.xy(CX, 80), s = Vector.xy(240, 190) } end
+    return { k = 1, w = Vector.xy(CX, 200), s = Vector.xy(240, 200) }
+end
+local function toScreen(self: Tie, p: Vector): Vector return (p - self.cam.w) * self.cam.k + self.cam.s end
+local function toWorld(self: Tie, p: Vector): Vector return (p - self.cam.s) * (1 / self.cam.k) + self.cam.w end
+
+-- The swing: the whole bag goes round the fingers that pinch its mouth, out to
+-- the right, up, over, and down toward you, where it looks shorter.
+local function squeeze(self: Tie): number
+    local far = B.clamp(math.abs(self.spin) / 6, 0, 1)
+    return 1 - 0.26 * far * math.cos(self.orbit) ^ 2
+end
+local function swung(self: Tie, p: Vector): Vector
+    if self.orbit == 0 then return p end
+    local o = pinchAt(self)
+    local f = squeeze(self)
+    local x, y = p.x - o.x, (p.y - o.y) * f
+    local c, n = math.cos(-self.orbit), math.sin(-self.orbit)
+    return Vector.xy(o.x + x * c - y * n, o.y + x * n + y * c)
+end
+local function bandHand(self: Tie): Vector return pinchAt(self) + Vector.xy(230, 140) end
+
+-- ---------- drawing ----------
+-- the band, stretched from the neck to the fingers that hold it
+local function elastic(self: Tie, r: Renderer)
+    local s = self.shown
+    if self.sack.band ~= 'wind' or s.wraps < 0.05 or s.lock > 0.001 or self.r.on < 0.5 then return end
+    local u = B.ringU(math.max(0, math.ceil(s.wraps - 0.000001) - 1))
+    local a = swung(self, B.pt(self.sack, B.wAt(u, s) / 2 + 2.6, u, s))
+    local b = self.r.at
+    local w = math.max(2.6, 4.6 - len(b - a) / 110)
+    B.paintLine(self.sack, r, B.open(self.sack, { a, b + Vector.xy(0, -8) }), B.BANDD, w)
+    B.paintLine(self.sack, r, B.open(self.sack, { a, b + Vector.xy(0, 8) }), B.BANDC, w)
 end
 
--- Hanging on the nail they are seen flat. At the neck they are seen from the
--- edge: one blade goes behind it and one in front, and they close on it.
-local function scissors(self: Tie, r: Renderer, part: number)
-    local flat = B.lerp(0.42, 1, B.clamp(self.scisA / (math.pi / 2), 0, 1))
-    r:save()
-    r:transform(Mat2D.withTranslation(self.scis.x, self.scis.y) * Mat2D.withRotation(self.scisA) * Mat2D.withScale(1, flat))
-    local g = part -- -1 the far blade, 1 the near one
-    r:save()
-    r:transform(Mat2D.withRotation(g * (0.02 + 0.2 * self.jaw)))
-    local dark = if g < 0 then 22 else 0
-    B.paintFill(self.sack, r, B.outline(self.sack, { Vector.xy(-6, -g * 6), Vector.xy(BLADE, g * 1.5), Vector.xy(BLADE * 0.12, g * 13) }), Color.rgb(220 - dark, 225 - dark, 231 - dark))
-    B.paintLine(self.sack, r, B.open(self.sack, { Vector.xy(-6, -g * 6), Vector.xy(BLADE, g * 1.5), Vector.xy(BLADE * 0.12, g * 13) }), Color.rgb(124, 135, 148), 1.5)
-    B.paintLine(self.sack, r, B.open(self.sack, { Vector.xy(0, 0), Vector.xy(-20, g * 12) }), Color.rgb(47 - dark, 111 - dark, 176 - dark), 9)
-    B.paintLine(self.sack, r, B.oval(self.sack, -38, g * 20, 19, 12), Color.rgb(47 - dark, 111 - dark, 176 - dark), 9)
-    r:restore()
-    if g > 0 then B.paintFill(self.sack, r, B.oval(self.sack, 0, 0, 5, 5), Color.rgb(30, 79, 132)) end
-    r:restore()
-end
-
-local function nail(self: Tie, r: Renderer, at: Vector)
-    B.paintFill(self.sack, r, B.oval(self.sack, at.x + 2, at.y + 3, 5, 4), Color.rgba(90, 60, 30, 70))
-    B.paintFill(self.sack, r, B.oval(self.sack, at.x, at.y, 4.6, 4.6), Color.rgb(126, 116, 104))
-    B.paintFill(self.sack, r, B.oval(self.sack, at.x - 1.4, at.y - 1.6, 1.6, 1.6), Color.rgb(196, 188, 176))
-end
-
--- a band that is on nothing hangs from what holds it, or lies flat
 local function looseBand(self: Tie, r: Renderer)
     if self.bandAt == 'neck' then return end
     local p = self.band
-    local flat = self.bandAt == 'table'
-    local ring = if flat then B.oval(self.sack, p.x, p.y, 24, 7) else B.oval(self.sack, p.x, p.y + 19, 14, 21)
+    local flat = if self.bandAt == 'table' then 1 else 0
+    local ring = B.oval(self.sack, p.x, p.y, B.lerp(21, 25, flat), B.lerp(13, 7, flat))
     B.paintLine(self.sack, r, ring, B.BANDD, 5)
     B.paintLine(self.sack, r, ring, B.BANDC, 3)
 end
 
--- the stretch of band between the turning neck and the finger that holds it
-local function elastic(self: Tie, r: Renderer, s: State)
-    local n = math.max(1, math.ceil(s.wraps - 0.000001))
-    local u = B.ringU(n - 1)
-    local c = B.pt(self.sack, B.wAt(u, s) / 2 + 2.6, u, s)
-    local f = self.finger
-    local thin = B.clamp(4.4 - (f.x - c.x) / 60, 2.2, 4)
-    local x = f.x + 7
-    B.paintLine(self.sack, r, B.open(self.sack, { c, Vector.xy(x, f.y - 8) }), B.BANDD, thin)
-    B.paintLine(self.sack, r, B.open(self.sack, { c, Vector.xy(x, f.y + 8) }), B.BANDC, thin)
-    B.paintLine(self.sack, r, B.open(self.sack, B.arc(x, f.y, 6, 8, -math.pi / 2, math.pi / 2, 10)), B.BANDC, thin)
-end
-
-local function steam(self: Tie, r: Renderer, a: number)
+local function steam(self: Tie, r: Renderer)
     for i = 0, 2 do
         local v: { Vector } = {}
         local rise = (self.sack.t * 0.45 + i / 3) % 1
         for k = 0, 16 do
-            table.insert(v, Vector.xy(CX - 24 + i * 24 + (3 + k * 0.4) * math.sin(k * 0.42 - self.sack.t * 2 + i * 2), 112 - rise * 60 - k * 3.4))
+            table.insert(v, Vector.xy(CX - 30 + i * 30 + (3 + k * 0.4) * math.sin(k * 0.42 - self.sack.t * 2 + i * 2), 96 - rise * 60 - k * 3.4))
         end
         self.sack.line.feather = 6
-        B.paintLine(self.sack, r, B.open(self.sack, v), Color.rgba(160, 150, 140, math.floor(150 * a * math.sin(math.pi * rise))), 9)
+        B.paintLine(self.sack, r, B.open(self.sack, v), Color.rgba(160, 150, 140, math.floor(150 * math.sin(math.pi * rise))), 9)
         self.sack.line.feather = 0
     end
 end
 
 -- a fingertip that shows the next move
-local function dot(self: Tie, r: Renderer, at: Vector, a: number)
-    B.paintFill(self.sack, r, B.oval(self.sack, at.x, at.y, 17, 17), B.fade(HINT, 0.20 * a))
-    B.paintFill(self.sack, r, B.oval(self.sack, at.x, at.y, 10, 10), B.fade(HINT, 0.85 * a))
-    B.paintLine(self.sack, r, B.oval(self.sack, at.x, at.y, 10, 10), Color.rgba(255, 255, 255, math.floor(230 * a)), 2)
-end
 local function trail(self: Tie, r: Renderer, v: { Vector }, k: number, a: number)
     B.paintLine(self.sack, r, B.open(self.sack, v), B.fade(HINT, 0.30 * a), 3)
     local f = B.clamp(k, 0, 0.9999) * (#v - 1)
     local i = math.floor(f)
-    local p, q = v[i + 1], v[i + 2]
-    dot(self, r, p + (q - p) * (f - i), a)
+    local at = v[i + 1] + (v[i + 2] - v[i + 1]) * (f - i)
+    B.paintFill(self.sack, r, B.oval(self.sack, at.x, at.y, 17, 17), B.fade(HINT, 0.20 * a))
+    B.paintFill(self.sack, r, B.oval(self.sack, at.x, at.y, 10, 10), B.fade(HINT, 0.85 * a))
+    B.paintLine(self.sack, r, B.oval(self.sack, at.x, at.y, 10, 10), Color.rgba(255, 255, 255, math.floor(230 * a)), 2)
 end
 local function hint(self: Tie, r: Renderer)
-    if self.down or self.goal >= 0 or self.swap > 0 or self.auto ~= 0 or math.abs(self.v) > 0.05 or self.idle < 0.7 then return end
-    local a = B.clamp((self.idle - 0.7) * 2, 0, 1)
-    local cyc = (self.idle % 2.2) / 2.2
+    if self.down or self.goal >= 0 or self.swap > 0 or self.auto ~= 0 or self.toward or math.abs(self.spin) > 0.3 or self.idle < 0.9 then return end
+    local a = B.clamp((self.idle - 0.9) * 2, 0, 1)
+    local cyc = (self.idle % 2.4) / 2.4
     local calm = self.calm
     if calm and calm.value then cyc = 0.5 end
     local k = B.ease(B.clamp(cyc * 1.35, 0, 1))
     local n = self.at
-    if n == 0 then
-        trail(self, r, { Vector.xy(160, 44), Vector.xy(226, 44) }, k, a)
-        trail(self, r, { Vector.xy(320, 44), Vector.xy(254, 44) }, k, a)
-    elseif n == 1 or n == 3 or n == 6 or n == 7 then -- round the belly of the bag, the way it has to turn
-        local back = (n == 6 or n == 7) ~= (self.sack.dir < 0)
-        trail(self, r, B.arc(CX, 196, 78, 14, math.pi, 0, 16), if back then 1 - k else k, a)
+    local function go(v: { Vector }, t: number?)
+        for i, p in ipairs(v) do v[i] = toScreen(self, p) end
+        trail(self, r, v, t or k, a)
+    end
+    if n == 0 or n == 9 then
+        go({ REST, OVER[1] })
+    elseif n == 1 then
+        local v: { Vector } = {}
+        local w = { self.sack.loop, OVER[2], OVER[3], OVER[4] }
+        for i = 0, 16 do table.insert(v, bez(w, i / 16)) end
+        go(v)
     elseif n == 2 then
-        trail(self, r, { NAIL_B + Vector.xy(0, 30), Vector.xy(264, 106) }, k, a)
+        go({ COIL + Vector.xy(22, 0), Vector.xy(CX + 22, TOP - 36) })
+    elseif n == 3 then
+        go({ Vector.xy(CX - 14, 44), Vector.xy(CX - 84, 44) })
+        go({ Vector.xy(CX + 14, 44), Vector.xy(CX + 84, 44) })
     elseif n == 4 then
-        trail(self, r, { Vector.xy(CX + 40, 92), Vector.xy(CX + 38, 40), Vector.xy(CX, 14) }, k, a)
+        go({ Vector.xy(CX, 230), Vector.xy(CX, 231) })
     elseif n == 5 then
-        trail(self, r, { Vector.xy(CX + 22, 62), Vector.xy(CX + 22, 8) }, k, a)
-        trail(self, r, { Vector.xy(70, 150), Vector.xy(128, 122) }, k, a)
-    end
-end
-
--- the hand at the mouth: one finger behind, the thumb in front
-local function pinch(self: Tie, r: Renderer, at: Vector, front: boolean)
-    if self.hand < 0.02 then return end
-    local p = at - Vector.xy(0, (1 - B.ease(self.hand)) * 120)
-    if front then
-        B.finger(self.sack, r, p + Vector.xy(-3, 11), p + Vector.xy(52, -150), 25, true)
-    else
-        B.finger(self.sack, r, p + Vector.xy(5, 9), p + Vector.xy(-34, -150), 23, false)
-    end
-end
-
-local function bagOrPieces(self: Tie, r: Renderer, s: State)
-    local gone = math.max(s.sever, self.off2)
-    if gone <= 0.001 then
-        B.bag(self.sack, r, s)
-        return
-    end
-    -- what was cut off goes with the hand that held it
-    r:save()
-    r:clipPath(B.box(self.sack, -300, self.cutY, 780, 460))
-    B.bag(self.sack, r, s)
-    r:restore()
-    local e = B.ease(gone)
-    if e < 0.99 then
-        local whole = B.copy(S[12])
-        r:save()
-        r:transform(Mat2D.withTranslation(-150 * e, -230 * e) * Mat2D.withRotation(-0.25 * e))
-        r:clipPath(B.box(self.sack, 0, -60, 480, self.cutY))
-        B.bag(self.sack, r, whole)
-        r:restore()
+        go({ Vector.xy(CX - 80, 44), Vector.xy(CX - 14, 44) })
+        go({ Vector.xy(CX + 80, 44), Vector.xy(CX + 14, 44) })
+    elseif n == 6 then
+        go({ TABLE, Vector.xy(CX + 130, 170), Vector.xy(CX + 14, TOP + 76) })
+    elseif n == 7 then
+        local v: { Vector } = {}
+        for i = 0, 18 do
+            local t = math.pi * 1.5 * i / 18
+            table.insert(v, Vector.xy(240 + 122 * math.sin(t), 180 + 122 * math.cos(t)))
+        end
+        trail(self, r, v, k, a)
+    elseif n == 8 then
+        go({ self.r.at, Vector.xy(CX + 46, TOP - 12), Vector.xy(CX + 6, TOP - 26) })
     end
 end
 
 function draw(self: Tie, r: Renderer)
     local k = self.sack
+    local c = self.cam
     k.used = 0
-    local s = self.shown
     B.paintFill(k, r, B.box(k, -4, -4, 484, 404), Color.rgb(251, 246, 236))
-    B.paintFill(k, r, B.box(k, -4, 334, 484, 404), Color.rgb(239, 228, 207))
-    nail(self, r, NAIL_B)
-    nail(self, r, NAIL_S)
-    if self.bandAt == 'table' or self.bandAt == 'nail' then looseBand(self, r) end
+    r:save()
+    r:transform(Mat2D.withTranslation(c.s.x, c.s.y) * Mat2D.withScale(c.k, c.k) * Mat2D.withTranslation(-c.w.x, -c.w.y))
+    B.paintFill(k, r, B.box(k, -900, 334, 1400, 1400), Color.rgb(239, 228, 207))
+    if self.bandAt == 'table' then looseBand(self, r) end
 
     r:save()
     r:transform(Mat2D.withTranslation(self.slide, 0))
-    local near = 1 - B.clamp(k.rise / 90, 0, 0.8)
-    if s.bowl > 0.5 then
-        B.paintSoft(k, r, B.oval(k, CX - (1 - B.ease(s.bowl)) * 430, 392, 150, 9), Color.rgba(90, 60, 30, 110), 12)
-    else
-        B.paintSoft(k, r, B.oval(k, CX + k.lean * k.hung * -1, 356, 96 - k.rise * 0.4, 9), Color.rgba(90, 60, 30, math.floor(110 * near)), 12 + k.rise * 0.2)
+    local high = B.clamp(k.rise / 60, 0, 1)
+    B.paintSoft(k, r, B.oval(k, CX, 356, 104 - 24 * high, 9), Color.rgba(90, 60, 30, math.floor(110 - 60 * high)), 12 + 12 * high)
+    for _, h in ipairs({ self.l, self.r }) do B.hand(k, r, h.at, h.way, h.on, false) end
+    local front = self.orbit == 0 or math.sin(self.orbit) < 0
+    if not front then elastic(self, r) end
+    r:save()
+    if self.orbit ~= 0 then
+        local o = pinchAt(self)
+        r:transform(Mat2D.withTranslation(o.x, o.y) * Mat2D.withRotation(-self.orbit) * Mat2D.withScale(1, squeeze(self)) * Mat2D.withTranslation(-o.x, -o.y))
     end
-    bowl(self, r, s.bowl, false)
-    local using = self.scisA < 1.2
-    if using then
-        r:save()
-        r:transform(Mat2D.withTranslation(-self.slide, 0))
-        scissors(self, r, -1)
-        r:restore()
-    end
-    local gone = B.ease(math.max(s.sever, self.off2))
-    local grip = B.pt(k, 0, if k.tipOff > 0 then 36 else 12, s) + Vector.xy(-150 * gone, -230 * gone)
-    pinch(self, r, grip, false)
-    bagOrPieces(self, r, s)
-    if s.sever > 0.7 or self.at == 8 then steam(self, r, 1) end
-    pinch(self, r, grip, true)
-    bowl(self, r, s.bowl, true)
+    B.bag(k, r, self.shown)
     r:restore()
-
-    -- the finger that holds the band, which stays where it is while the bag turns
-    if self.fingerOn > 0.02 then
-        local out = Vector.xy((1 - B.ease(self.fingerOn)) * 260, 0)
-        if self.bandAt == 'neck' and (s.lock <= 0.001 or s.lock >= 1.999) and s.wraps > 0 and s.sever == 0 then elastic(self, r, s) end
-        B.finger(k, r, self.finger + out, self.finger + out + Vector.xy(260, 34), 24, true)
-        if self.bandAt == 'neck' and (s.lock <= 0.001 or s.lock >= 1.999) and s.wraps > 0 then
-            -- the near strand lies over the finger
-            B.paintLine(k, r, B.open(k, B.arc(self.finger.x + 7, self.finger.y, 5, 13, -math.pi / 2, math.pi / 2, 10)), B.BANDC, 3.4)
-        end
-    end
-    if self.bandAt == 'held' or self.bandAt == 'fall' then looseBand(self, r) end
-    if not using then scissors(self, r, -1) end
-    scissors(self, r, 1)
+    if front then elastic(self, r) end
+    if self.at == 4 or self.at == 5 then steam(self, r) end
+    for _, h in ipairs({ self.l, self.r }) do B.hand(k, r, h.at, h.way, h.on, true) end
+    r:restore()
+    if self.bandAt ~= 'table' then looseBand(self, r) end
+    r:restore()
     hint(self, r)
 end
 
@@ -257,184 +215,230 @@ local function say(self: Tie, n: number)
     local step = self.step
     if step then step.value = n end
 end
+local function drop(self: Tie, at: Vector, v: Vector)
+    self.bandAt = 'fall'
+    self.band = at
+    self.bandV = v
+end
+-- the hands have got to step n; what is still settling goes on settling
 local function arrive(self: Tie, n: number)
+    local k = self.sack
+    local was = self.shown
     self.at = n
-    self.from = B.copy(S[n + 1])
-    self.to = B.copy(S[n + 1])
+    self.shown = B.copy(S[n + 1])
     self.p = 0
     self.auto = 0
-    self.v = 0
-    self.push = 0
-    self.toward = false
     self.idle = 0
-    if n == 3 then self.bandAt = 'neck' end
-    if n == 7 and self.bandAt == 'neck' then -- the last turn is off: it hangs on the finger, then drops
-        self.bandAt = 'fall'
-        self.band = self.finger + Vector.xy(4, -6)
-        self.bandV = 0
+    if n == 0 or n == 9 then
+        k.band = 'tied'
+    elseif n == 1 then
+        k.band = 'loop'
+        self.over = false
+    elseif n == 2 then
+        if k.band ~= 'slack' then
+            k.band = 'slack'
+            k.slack = 0
+            k.snap = 0
+            k.leanV -= 60
+        end
+        k.coil = COIL
+        self.coilV = 0
+    else
+        k.band = 'wind'
+        if n == 3 then self.shown.turn = was.turn end -- the neck unwinds by itself
     end
-    if self.goal < 0 then say(self, n) end
+    if n == 7 or n == 8 or n == 9 or n <= 2 then self.bandAt = 'neck' end
+    self.orbit = 0
+    self.spin = 0
+    self.aim = 0
+    self.toward = false
+    if self.goal == n then self.goal = -1 end
+    if self.goal < 0 then say(self, n) else
+        self.auto = 1 / DUR[after(n)]
+    end
+end
+-- exactly as step n looks when everything is at rest
+local function rest(self: Tie, n: number)
+    local k = self.sack
+    self.goal = -1
+    k.band = 'wind'
+    arrive(self, n)
+    self.shown = B.copy(S[n + 1])
+    k.slack, k.snap = 1, 1
+    k.loop = if n == 1 then OVER[1] else REST
+    if n >= 3 and n <= 6 then
+        self.bandAt = 'table'
+        self.band = TABLE
+    end
+    k.curryW, k.slosh, k.angle = 0, 0, 0
+    self.cam = view(self)
+    self.l.on, self.r.on = 0, 0
 end
 
-local function turns(n: number): boolean return n == 1 or n == 3 or n == 6 or n == 7 end
-local function nextStep(n: number): number
-    if n == 8 or n == 12 then return 0 end
-    return n + 1
-end
-local function aim(self: Tie, n: number)
-    self.from = B.copy(self.shown)
-    self.to = B.copy(S[n + 1])
-    self.p = 0
-end
-local function walk(self: Tie, n: number)
-    aim(self, n)
-    local far = math.abs(self.to.turn - self.from.turn)
-    self.auto = if far > 0.1 then 2.1 / far elseif n == 9 then 1 elseif n == 11 then 5 else 1.4
-    if n == 3 or n == 4 then self.bandAt = 'neck' end
-end
-
--- a fresh bag, already at step n, slides in and the old one slides out
-local function change(self: Tie, n: number)
-    self.swap = 0.001
-    self.swapTo = n
-end
-local function parent(n: number): number return if n == 9 then 5 else n - 1 end
 local function jump(self: Tie, n: number)
     self.down = false
     self.grab = ''
-    self.cutting = false
     self.idle = 0
-    self.auto = 0
-    self.v = 0
-    local note = self.note
-    if note then note.value = 0 end
     say(self, n)
     if self.swap > 0 then
         self.swapTo = n
         return
     end
-    if n == self.at and self.goal < 0 and n ~= 0 and n ~= 12 then return end
-    if n > 0 and (n >= 10 or (self.off2 == 0 and self.sack.tipOff == 0)) then -- close enough: do the steps in between
-        local m = n
-        for _ = 1, 3 do
-            m = parent(m)
-            if m == self.at then
+    if self.goal < 0 and self.auto == 0 and not self.toward then
+        if n == self.at then return end
+        if n == 0 and self.at == 9 then
+            self.at = 0
+            return
+        end
+        local m = self.at
+        for _ = 1, 3 do -- close enough: do the steps in between
+            m = after(m)
+            if m == n then
                 self.goal = n
-                local hop = n
-                while parent(hop) ~= self.at do hop = parent(hop) end
-                walk(self, hop)
+                self.auto = 1 / DUR[after(self.at)]
+                self.p = 0
+                self.from = B.copy(self.shown)
                 return
             end
-            if m <= 0 then break end
         end
     end
     self.goal = -1
-    change(self, n)
-end
-
-local function near(a: Vector, b: Vector, d: number): boolean
-    local v = a - b
-    return v.x * v.x + v.y * v.y < d * d
-end
-
--- the blades are round the neck: below the band they cut the bag open, above
--- it they only take the tip off
-local function tryCut(self: Tie)
-    local at = self.scis
-    if self.shown.bowl < 0.99 or at.x + BLADE < CX + 4 or at.x > CX - 20 then return end
-    if at.y > 106 and at.y < 148 then
-        jump(self, 12)
-    elseif at.y > 14 and at.y < 66 and self.off2 == 0 and self.sack.tipOff == 0 then
-        self.off2 = 0.001
-        self.cutY = math.max(52, at.y)
-        self.jaw = 0
-        local note = self.note
-        if note then note.value = 1 end
-    end
-end
-
-function pointerDown(self: Tie, event: PointerEvent)
-    local p = event.position
-    if p.x < 0 or p.y < 0 or p.x > 480 or p.y > 400 then return end
-    self.ptr = p
-    self.last = p
-    self.start = p
-    self.idle = 0
-    if self.goal >= 0 or self.swap > 0 or self.auto > 0 then return end
     self.auto = 0
+    self.toward = false
+    self.swap = 0.001 -- otherwise a fresh bag slides in
+    self.swapTo = n
+end
+
+local function liftOff(self: Tie)
+    local at = self.sack.coil
+    arrive(self, 3)
+    drop(self, at, Vector.xy(250, -60))
+    self.sack.squashV += 2
+end
+local function hook(self: Tie)
+    self.sack.leanV += 25
+    arrive(self, 7)
+end
+
+-- ---------- the finger ----------
+function pointerDown(self: Tie, event: PointerEvent)
+    local q = event.position
+    if q.x < 0 or q.y < 0 or q.x > 480 or q.y > 400 then return end
+    if self.goal >= 0 or self.swap > 0 or self.auto ~= 0 then return end
+    local p = toWorld(self, q)
+    self.raw, self.ptr, self.last, self.start = q, p, p, p
+    self.idle = 0
     self.down = true
-    self.push = 0
+    self.off = Vector.xy(0, 0)
     event:hit()
     local n = self.at
-    local neck = p.y < 165 and math.abs(p.x - CX) < 130
+    local k = self.sack
+    local mouth = p.y < 110 and math.abs(p.x - CX) < 130
     self.grab = 'poke'
-    if n == 0 and p.y < 96 and math.abs(p.x - CX) < 130 then
+    if (n == 0 or n == 9) and near(p, REST, 52) then
+        self.grab = 'loop'
+        k.band = 'loop'
+        k.loop = REST
+        self.off = (REST - p) * 0.5
+    elseif n == 1 and (near(p, k.loop, 60) or near(p, REST, 50)) then
+        self.grab = 'loop'
+        self.off = if near(p, k.loop, 60) then (k.loop - p) * 0.6 else Vector.xy(0, 0)
+    elseif n == 2 and near(p, k.coil, 60) then
+        self.grab = 'coil'
+        self.off = k.coil - p
+    elseif n == 3 and mouth then
+        self.grab = 'open'
+        self.from = B.copy(self.shown)
+    elseif (n == 4 or n == 5) and mouth then
         self.grab = 'gather'
-    elseif turns(n) and math.abs(p.x - CX) < 190 then
-        self.grab = 'spin' -- a finger on a spinning bag stops it
-        self.v = 0
-        self.toward = false
-    elseif n == 2 and near(p, self.band + Vector.xy(0, 16), 58) then
+        self.from = B.copy(self.shown)
+    elseif n == 6 and near(p, self.band, 54) then
         self.grab = 'band'
         self.bandAt = 'held'
-    elseif n == 4 and neck then
+    elseif n == 7 and not self.toward then
+        self.grab = 'swing'
+        self.aim = self.orbit
+    elseif n == 8 and p.y < 150 then
         self.grab = 'lock'
-    elseif (n == 5 or n == 9) and (near(p, self.scis, 64) or near(p, self.scis + Vector.xy(0, 60), 50) or near(p, self.scis + Vector.xy(60, 0), 50)) then
-        self.grab = 'cut'
-        self.cutting = true
-        self.off = self.scis - p
-        if n == 5 then
-            self.from = B.copy(S[6])
-            self.to = B.copy(S[10])
-            self.at = 9
-            self.p = 0
-            say(self, 9)
-        end
-    elseif n == 9 and p.y > 102 and p.y < 170 and math.abs(p.x - CX) < 60 and self.shown.bowl >= 1 then
-        jump(self, 12) -- a tap under the band does it too
-        return
-    elseif n == 5 and neck then
-        self.grab = 'unlock'
-    elseif n == 8 or n == 12 then
-        jump(self, 0)
-        return
+        self.from = B.copy(self.shown)
     end
-    if self.grab == 'gather' or self.grab == 'lock' or self.grab == 'unlock' then aim(self, nextStep(n)) end
+end
+
+local function moved(self: Tie)
+    local p, g = self.ptr, self.grab
+    local k = self.sack
+    local off = p - self.start
+    if g == 'loop' then
+        local o = Vector.xy(CX, TOP + 70)
+        local d = p + self.off - o
+        local far = len(d)
+        if far > 110 then d = d * ((110 + 60 * (1 - math.exp(-(far - 110) / 90))) / far) end -- rubber: the further, the harder
+        local f = o + d
+        -- the mouth is in the way unless the loop is above it
+        if f.y > TOP - 2 and self.at == 1 then
+            f = Vector.xy(if self.over then math.min(f.x, CX - 10) else math.max(f.x, CX + 10), f.y)
+        elseif self.at == 1 then
+            self.over = f.x < CX
+        end
+        k.loop = f
+        if self.at ~= 1 and len(f - REST) > 34 then
+            local keep = f
+            arrive(self, 1)
+            k.loop = keep
+        elseif self.at == 1 and self.over and (f.y > TOP + 4 or f.x < CX - 80) then
+            self.down = false
+            self.grab = ''
+            arrive(self, 2)
+        end
+    elseif g == 'coil' then
+        local c = p + self.off
+        local y = math.min(COIL.y + 4, c.y)
+        local room = if y > TOP + 2 then 11 else 400
+        k.coil = Vector.xy(B.clamp(c.x, CX - room, CX + room), y)
+        self.coilV = 0
+        if y < TOP - 4 and math.abs(c.x - CX) > 90 then
+            self.down = false
+            self.grab = ''
+            liftOff(self)
+        end
+    elseif g == 'open' then
+        self.p = B.clamp(math.abs(off.x) / 72, 0, 1)
+    elseif g == 'gather' then
+        self.p = B.clamp((if self.start.x < CX then off.x else -off.x) / 62, 0, 1)
+    elseif g == 'band' then
+        self.band = p
+        if near(p, Vector.xy(CX, TOP + 78), 46) then
+            self.down = false
+            self.grab = ''
+            hook(self)
+        end
+    elseif g == 'lock' then
+        self.p = B.clamp(-off.y / 84, 0, 1) * 0.5
+    elseif g == 'poke' then
+        local d = p - self.last
+        k.leanV += d.x * 2
+        k.sloshV += d.x * 0.02
+    end
 end
 
 function pointerMove(self: Tie, event: PointerEvent)
-    local p = event.position
-    local d = p - self.last
-    self.ptr = p
-    self.last = p
     if not self.down then return end
     event:hit()
     self.idle = 0
-    if self.auto ~= 0 then return end
-    local g = self.grab
-    local off = p - self.start
-    if g == 'gather' then
-        self.p = B.clamp((if self.start.x < CX then off.x else -off.x) / 62, 0, 1)
-    elseif g == 'spin' then
-        self.push += d.x
-    elseif g == 'lock' then
-        self.p = B.clamp(-off.y / 78, 0, 1) * 0.5
-    elseif g == 'unlock' then
-        self.p = B.clamp(-off.y / 62, 0, 1)
-    elseif g == 'band' then
-        if near(p, Vector.xy(CX, 106), 44) then
-            self.finger = p
-            self.down = false
-            self.grab = ''
-            self.shown = B.copy(S[4])
-            arrive(self, 3)
-            self.sack.leanV += 20
+    local q = event.position
+    if self.grab == 'swing' then
+        local o = self.cam.s
+        local a, b = self.raw - o, q - o
+        if len(b) > 14 and len(a) > 4 then
+            local d = math.atan2(b.x, b.y) - math.atan2(a.x, a.y)
+            if d > math.pi then d -= TAU elseif d < -math.pi then d += TAU end
+            self.aim += d
         end
-    elseif g == 'poke' then
-        self.sack.leanV += d.x * 2
-        self.sack.sloshV += d.x * 0.02
     end
-    if self.p >= 0.999 and (g == 'gather' or g == 'unlock') then self.auto = 5 end
+    self.raw = q
+    self.ptr = toWorld(self, q)
+    moved(self)
+    self.last = self.ptr
 end
 
 function pointerUp(self: Tie, event: PointerEvent)
@@ -443,26 +447,35 @@ function pointerUp(self: Tie, event: PointerEvent)
     event:hit()
     self.idle = 0
     local g = self.grab
+    local k = self.sack
     self.grab = ''
-    if g == 'cut' then
-        self.scis = self.ptr + self.off -- a quick flick still gets there
-        if self.at == 9 then tryCut(self) end
-        self.cutting = false
-    elseif g == 'spin' then
-        -- enough of a push, the right way, and it runs to the end by itself
-        local way = if S[nextStep(self.at) + 1].turn > S[self.at + 1].turn then 1 else -1
-        local went = (self.ptr.x - self.start.x) * self.sack.dir * way
-        self.toward = went > 26
-        if self.toward then self.v = way * math.max(1.9, math.abs(self.v)) end
-    elseif g == 'band' then
-        self.bandAt = 'nail'
-    elseif g == 'poke' then
-        if near(self.ptr, self.start, 6) and self.ptr.y > 165 then
-            self.sack.squashV += 9
-            self.sack.sloshV += if self.ptr.x < CX then 2.2 else -2.2
+    if g == 'loop' then
+        if self.at == 1 and self.over then
+            arrive(self, 2)
+        elseif self.at ~= 1 then -- let go too soon: it snaps shut again
+            k.band = 'tied'
+            k.leanV -= 30
         end
-    elseif self.auto == 0 then
-        self.auto = if self.p >= (if g == 'lock' then 0.24 else 0.5) then 2.6 else -4
+    elseif g == 'coil' then
+        if k.coil.y < TOP - 4 then liftOff(self) end
+    elseif g == 'band' then
+        drop(self, self.ptr, Vector.xy(0, 0))
+    elseif g == 'swing' then
+        if math.abs(self.spin) > 5 or math.abs(self.orbit) > 2.4 then
+            self.toward = true
+            self.way = if self.spin < 0 then -1 else 1
+        end
+    elseif g == 'open' or g == 'gather' or g == 'lock' then
+        self.auto = if self.p >= (if g == 'lock' then 0.24 else 0.42) then 2.4 else -4
+    elseif g == 'poke' then
+        if near(self.ptr, self.start, 8) then
+            if self.at == 4 and self.ptr.y > 110 then
+                arrive(self, 5)
+            else
+                k.squashV += 7
+                k.sloshV += if self.ptr.x < CX then 2 else -2
+            end
+        end
     end
 end
 
@@ -470,49 +483,130 @@ function pointerExit(self: Tie, event: PointerEvent)
     pointerUp(self, event)
 end
 
--- the bag turning under the hand: it goes where the finger takes it, then runs on
-local function turning(self: Tie, dt: number)
-    local n = self.at
-    local goal = S[nextStep(n) + 1]
-    local base = S[n + 1]
-    local s = self.shown
-    local way = if goal.turn > base.turn then 1 else -1
-    if self.grab == 'spin' then
-        if n == 1 and s.turn < 0.02 and math.abs(self.push) > 0.5 then
-            self.sack.dir = if self.push > 0 then 1 else -1
+-- ---------- one frame ----------
+-- a hand does the step by itself; p is how far along it is
+local function play(self: Tie, hop: number)
+    local k = self.sack
+    local p = self.p
+    local e = B.ease(p)
+    if hop == 1 then
+        k.band = 'loop'
+        k.loop = REST + (OVER[1] - REST) * e
+    elseif hop == 2 then
+        k.loop = bez(OVER, B.ease(p))
+    elseif hop == 3 then
+        k.coil = COIL + Vector.xy(10 * e, (TOP - 34 - COIL.y) * e)
+    elseif hop == 7 then
+        local a, b = TABLE, Vector.xy(CX + 14, TOP + 78)
+        self.bandAt = 'held'
+        self.band = Vector.xy(B.lerp(a.x, b.x, e), B.lerp(a.y, b.y, e) - 40 * math.sin(math.pi * e))
+    end
+end
+local function pose(self: Tie, hop: number)
+    if hop == 4 or hop == 6 or hop == 9 then
+        self.shown = B.mix(self.from, S[hop + 1], if self.goal >= 0 or hop == 9 then B.ease(self.p) else self.p)
+        if hop == 9 and self.goal < 0 then self.shown.lock = self.p end
+        if hop == 4 then self.shown.air = self.from.air * (1 - B.clamp(self.p * 2, 0, 1)) end
+    end
+end
+
+local function swinging(self: Tie, dt: number)
+    local full = SWINGS * TAU
+    local before = self.spin
+    if self.grab == 'swing' then
+        -- the bag follows the finger round, with its weight behind it
+        self.spin += ((self.aim - self.orbit) * 130 - self.spin * 15) * dt
+        self.spin = B.clamp(self.spin, -16, 16)
+        if math.abs(self.orbit) > TAU * 1.1 then
+            self.toward = true
+            self.way = if self.orbit < 0 then -1 else 1
+            self.down = false
+            self.grab = ''
         end
-        local moved = self.push * self.sack.dir / GRIP
-        s.turn += moved
-        self.v += (B.clamp(moved / math.max(0.001, dt), -3, 3) - self.v) * 0.4
-        self.push = 0
-    else
-        local left = math.abs(goal.turn - s.turn)
-        if self.toward then
-            -- it coasts, and the neck pulling tight brings it to a stop
-            local cap = math.sqrt(2 * 4 * left) + 0.05
-            self.v = way * math.min(cap, math.max(1.5, math.abs(self.v) * math.exp(-0.2 * dt)))
-        elseif n == 1 then
-            self.v += (-14 * s.turn - 3 * self.v) * dt -- a half-twisted neck winds itself back
-        else
-            self.v *= math.exp(-5 * dt)
+    elseif self.toward then
+        local left = full - self.way * self.orbit
+        local cap = math.min(10.5, math.sqrt(2 * 16 * math.max(0, left)) + 0.3)
+        self.spin += (self.way * cap - self.spin) * (1 - math.exp(-7 * dt))
+    else -- let go too soon and it hangs there, swinging
+        self.spin += (-34 * math.sin(self.orbit) - 1.3 * self.spin) * dt
+    end
+    self.orbit += self.spin * dt
+    self.sack.sloshV -= (self.spin - before) * 0.05
+    local done = B.clamp(math.abs(self.orbit) / full, 0, 1)
+    self.shown.wraps = 0.3 + 3.7 * done
+    self.shown.turn = 3 * done
+    if not self.toward and self.grab == '' and math.abs(self.orbit) < 0.004 and math.abs(self.spin) < 0.02 then
+        self.orbit, self.spin = 0, 0
+    end
+    if self.toward and full - self.way * self.orbit < 0.02 then
+        self.sack.sloshV += 0.6
+        arrive(self, 8)
+        self.from = B.copy(self.shown)
+    end
+end
+
+local function follow(h: Hand, job: string, at: Vector, way: number, dt: number)
+    local on = if job == '' then 0 else 1
+    if job ~= '' then
+        if h.job ~= job then
+            if h.on < 0.05 then
+                h.at, h.way, h.stick = at, way, 1
+            else
+                h.stick = 0
+            end
+            h.job = job
         end
-        s.turn += self.v * dt
+        h.stick = math.min(1, h.stick + dt / 0.22)
+        local e = h.stick * h.stick
+        h.at = h.at + (at - h.at) * e
+        h.way += (way - h.way) * e
     end
-    local lo, hi = math.min(goal.turn, base.turn), math.max(goal.turn, base.turn)
-    if s.turn < lo or s.turn > hi then self.v = 0 end
-    s.turn = B.clamp(s.turn, lo, hi)
-    if n == 3 or n == 6 then s.wraps = s.turn - 2.5 end
-    if n == 7 then
-        local e = B.clamp(1 - s.turn, 0, 1) -- the mouth opens as the last turn comes out
-        s.g = 1 - 0.75 * B.ease(e)
-        s.air = 1 - e
+    h.on += (on - h.on) * (1 - math.exp(-9 * dt))
+    if on == 0 and h.on < 0.02 then h.job = '' end
+end
+
+local function hands(self: Tie, dt: number)
+    local n, k, s = self.at, self.sack, self.shown
+    local hop = if self.auto ~= 0 then after(n) else 0
+    local g = self.grab
+    local lj, rj = '', ''
+    local la, ra, lw, rw = self.l.at, self.r.at, self.l.way, self.r.way
+    local function sides()
+        lj, rj = 'side', 'side'
+        local w = B.wAt(14, s) / 2 - 3
+        la, ra = B.pt(k, -w, 14, s), B.pt(k, w, 14, s)
+        lw, rw = LEFT + 0.28, -0.4
     end
-    if math.abs(goal.turn - s.turn) < 0.004 then
-        self.shown = B.copy(goal)
-        self.down = false
-        self.grab = ''
-        arrive(self, nextStep(n))
+    if self.swap > 0 then
+        -- no one is holding it
+    elseif n == 7 then
+        lj, la, lw = 'mouth', pinchAt(self), LEFT + 0.35
+        rj, ra, rw = 'band', bandHand(self), 0.22
+    elseif n == 8 then
+        lj, la, lw = 'neck', B.pt(k, -5, 108, s), LEFT
+        local u, rx = B.loopAt(k, s)
+        if s.lock < 0.96 then
+            rj, rw = 'lock', -0.3
+            local out = 1 - B.clamp(s.lock * 5, 0, 1)
+            ra = B.pt(k, 0, u, s) + Vector.xy(rx + 56 * out, 4 * out)
+        end
+    elseif g == 'loop' or n == 1 or hop == 1 or hop == 2 then
+        lj, la, lw = 'neck', B.pt(k, -5, 108, s), LEFT
+        rj, ra = 'loop', k.loop
+        rw = B.lerp(0.05, -1.15, B.ease(B.clamp((OVER[1].y - k.loop.y + 14) / 80, 0, 1)))
+    elseif n == 2 then
+        lj, la, lw = 'neck', B.pt(k, -5, 108, s), LEFT
+        if g == 'coil' or hop == 3 then
+            rj, ra, rw = 'coil', k.coil + Vector.xy(24 + 12 * B.clamp((COIL.y - k.coil.y) / 60, 0, 1), 0), -0.3
+        end
+    elseif g == 'open' or g == 'gather' or hop == 4 or hop == 6 then
+        sides()
+    elseif hop == 7 or g == 'band' then
+        lj, la, lw = 'mouth', pinchAt(self), LEFT + 0.35
+        rj, ra, rw = 'band', self.band + Vector.xy(18, 0), 0.22
     end
+    follow(self.l, lj, la, lw, dt)
+    follow(self.r, rj, ra, rw, dt)
 end
 
 function advance(self: Tie, seconds: number): boolean
@@ -524,33 +618,20 @@ function advance(self: Tie, seconds: number): boolean
     if go and go.value >= 0 then
         local n = math.floor(go.value)
         go.value = -1
-        if n >= 0 and n <= 12 then jump(self, n) end
+        if n >= 0 and n <= 9 then jump(self, n) end
     end
 
     if self.swap > 0 then
-        local was = self.slide
-        local before = self.swap
+        local was, before = self.slide, self.swap
         self.swap += dt * 2.4
         if before < 1 and self.swap >= 1 then
-            self.at = self.swapTo
-            self.shown = B.copy(S[self.at + 1])
-            self.off2 = 0
-            self.cutY = CUT
-            k.tipOff = 0
-            k.dir = 1
-            k.angle = self.shown.turn * TAU
-            k.curryW = 0
-            k.slosh = 0
-            local n = self.at
-            self.bandAt = if n <= 2 or n == 8 then 'nail' elseif n == 7 then 'table' else 'neck'
-            if n == 7 then self.band = Vector.xy(404, 366) end
+            rest(self, self.swapTo)
             was = 560
         end
         if self.swap >= 2 then
-            self.swap = 0
-            self.slide = 0
-            self.goal = -1
-            arrive(self, self.at)
+            self.swap, self.slide = 0, 0
+            if self.swapTo ~= self.at then rest(self, self.swapTo) end
+            self.idle = 0
         elseif self.swap < 1 then
             self.slide = -560 * self.swap * self.swap
         else
@@ -558,126 +639,91 @@ function advance(self: Tie, seconds: number): boolean
         end
         if math.abs(self.slide - was) < 200 then k.sloshV -= (self.slide - was) * 0.0012 end
     elseif self.auto ~= 0 then
-        self.p = B.clamp(self.p + self.auto * dt, 0, 1)
-        if self.goal >= 0 then
-            local hop = self.goal
-            while parent(hop) ~= self.at do hop = parent(hop) end
-            local spin = turns(hop - 1) and hop < 9
-            self.shown = B.mix(self.from, self.to, if spin then B.ease(self.p) else self.p)
-            if hop == 4 or hop == 7 then self.shown.wraps = self.shown.turn - 2.5 end
-            if self.p >= 1 then
-                self.shown = B.copy(S[hop + 1])
-                local last = hop == self.goal
-                if last then self.goal = -1 end
-                arrive(self, hop)
-                if not last then
-                    local after = self.goal
-                    while parent(after) ~= hop do after = parent(after) end
-                    walk(self, after)
-                end
-            end
+        local hop = after(self.at)
+        if hop == 8 then
+            self.auto = 0
+            self.toward = true
+            self.way = 1
         else
-            self.shown = B.mix(self.from, self.to, self.p)
-            if self.p >= 1 and self.auto > 0 then
-                local n = nextStep(self.at)
-                if n == 1 then k.squashV = 5 end
-                self.shown = B.copy(S[n + 1])
+            self.p = B.clamp(self.p + self.auto * dt, 0, 1)
+            play(self, hop)
+            pose(self, hop)
+            if self.p >= 1 then
                 self.down = false
                 self.grab = ''
-                arrive(self, n)
+                if hop == 3 then liftOff(self) elseif hop == 7 then hook(self) else
+                    if hop == 6 then k.squashV = 5 end
+                    arrive(self, hop)
+                end
+                self.from = B.copy(self.shown)
             elseif self.p <= 0 and self.auto < 0 then
                 self.auto = 0
-                self.to = B.copy(self.from)
             end
         end
-    elseif self.at == 9 and self.shown.bowl < 1 then
-        self.p = math.min(1, self.p + dt * 1.1) -- lift the bag, slide the bowl under it
-        self.shown = B.mix(self.from, self.to, self.p)
-    elseif turns(self.at) then
-        turning(self, dt)
-    elseif self.grab == 'gather' or self.grab == 'lock' or self.grab == 'unlock' then
-        self.shown = B.mix(self.from, self.to, self.p)
-    end
-    if self.off2 > 0 then self.off2 = math.min(1, self.off2 + dt * 1.2) end
-    if self.off2 >= 1 then -- the tip has gone; the bag is still shut
-        self.off2 = 0
-        self.cutY = CUT
-        k.tipOff = 1
-    end
-    local s = self.shown
-
-    -- the hand holds the mouth while the bag turns, and lifts it into the bowl
-    local n = self.at
-    local lifting = s.bowl > 0.02 and s.bowl < 0.98
-    local holds = turns(n) or n == 2 or lifting or (self.goal >= 0 and s.turn > 0.05 and s.lock == 0)
-    local hang = if s.g < 0.9 then 0 elseif holds then 1 else 0
-    k.hung += (hang - k.hung) * (1 - math.exp(-9 * dt))
-    local handTo = if s.g > 0.9 and (holds or n >= 9) and (k.tipOff == 0 or s.sever > 0) and s.sever < 1 then 1 else 0
-    self.hand += (handTo - self.hand) * (1 - math.exp(-10 * dt))
-    k.rise = 12 * k.hung + 78 * math.sin(math.pi * B.clamp(s.bowl, 0, 1))
-
-    -- the finger on the band. It is drawn in as the band winds on and gets shorter
-    local u = B.ringU(math.max(0, math.ceil(s.wraps - 0.000001) - 1))
-    local c = B.pt(k, 0, u, s)
-    local f = Vector.xy(c.x + 132 - 17 * s.wraps, c.y + 2)
-    local lockUp = s.lock > 0.001 and s.lock < 1.999
-    if lockUp then
-        local lu, rx = B.loopAt(k, s)
-        local q = B.pt(k, 0, lu, s)
-        f = Vector.xy(q.x + rx - 4, q.y)
-    end
-    local on = self.bandAt == 'neck' and s.sever == 0 and (n == 3 or n == 4 or n == 6 or (lockUp and s.lock ~= 1)) and self.swap == 0
-    if on and self.fingerOn < 0.05 then self.finger = f end
-    if on then self.finger = self.finger + (f - self.finger) * (1 - math.exp(-(if lockUp then 40 else 14) * dt)) end
-    local onTo = if on or (self.bandAt == 'fall' and self.bandV == 0) then 1 else 0
-    self.fingerOn += (onTo - self.fingerOn) * (1 - math.exp(-9 * dt))
-
-    -- a band that is on nothing
-    if self.bandAt == 'held' then
-        self.band = self.ptr
-    elseif self.bandAt == 'nail' then
-        self.band = self.band + (NAIL_B - self.band) * (1 - math.exp(-14 * dt))
-    elseif self.bandAt == 'fall' and (self.bandV > 0 or self.idle > 0.5) then
-        self.bandV += 1500 * dt
-        self.band = self.band + Vector.xy(70 * dt, self.bandV * dt)
-        if self.band.y > 366 then
-            self.band = Vector.xy(self.band.x, 366)
-            self.bandAt = 'table'
+    elseif self.down and (self.grab == 'open' or self.grab == 'gather' or self.grab == 'lock') then
+        -- gathering from step 4 goes by way of 5
+        if self.grab == 'gather' and self.at == 4 then
+            self.at = 5
+            say(self, 5)
         end
+        pose(self, after(self.at))
+        if self.p >= 0.999 then self.auto = 5 end
+    end
+    if self.at == 7 and self.auto == 0 and self.swap == 0 then swinging(self, dt) end
+
+    local n = self.at
+    local s = self.shown
+    if n == 2 then -- the loop snaps back, and nothing holds the other turns any more
+        k.snap = math.min(1, k.snap + dt * 5)
+        k.slack = math.min(1, k.slack + dt * 3.2)
+        if self.grab ~= 'coil' and self.auto == 0 then
+            self.coilV += 900 * dt
+            local y = k.coil.y + self.coilV * dt
+            if y > COIL.y then
+                y = COIL.y
+                self.coilV = if self.coilV > 60 then -0.3 * self.coilV else 0
+            end
+            k.coil = Vector.xy(k.coil.x + (COIL.x - k.coil.x) * (1 - math.exp(-8 * dt)), y)
+        end
+    elseif n == 3 and self.grab == '' and self.auto == 0 then
+        s.turn += (S[4].turn - s.turn) * (1 - math.exp(-3 * dt))
     end
 
-    -- the scissors hang on their nail or are in the hand
-    local scisTo, angTo = SCIS_HOME, math.pi / 2
-    if self.cutting then
-        scisTo, angTo = self.ptr + self.off, 0
-    elseif n >= 10 and n < 12 or (self.goal >= 10) then
-        scisTo, angTo = Vector.xy(CX - 92, CUT), 0
-    elseif self.off2 > 0 and self.off2 < 0.4 then
-        scisTo, angTo = self.scis, 0
+    k.hung += ((if n == 7 then 1 else 0) - k.hung) * (1 - math.exp(-9 * dt))
+    k.rise += ((if n == 7 and self.swap == 0 then 60 else 0) - k.rise) * (1 - math.exp(-7 * dt))
+    hands(self, dt)
+
+    if self.bandAt == 'fall' then
+        self.bandV = self.bandV + Vector.xy(0, 1500 * dt)
+        self.band = self.band + self.bandV * dt
+        if self.band.x > TABLE.x then self.band = Vector.xy(TABLE.x, self.band.y) end
+        if self.band.y > TABLE.y then self.bandAt = 'table' end
+    elseif self.bandAt == 'table' then
+        self.band = self.band + (TABLE - self.band) * (1 - math.exp(-9 * dt))
     end
-    self.scis = self.scis + (scisTo - self.scis) * (1 - math.exp(-(if self.cutting then 24 else 8) * dt))
-    if angTo == 0 then
-        self.scisA += (0 - self.scisA) * (1 - math.exp(-16 * dt))
-        self.scisW = 0
-    else -- back on the nail they swing a little
-        self.scisA, self.scisW = B.spring(self.scisA, self.scisW, math.pi / 2, 60, 5, dt)
+
+    local want, c = view(self), self.cam
+    local e = 1 - math.exp(-6 * dt)
+    self.cam = { k = c.k * (want.k / c.k) ^ e, w = c.w + (want.w - c.w) * e, s = c.s + (want.s - c.s) * e }
+    if self.down and self.grab ~= 'swing' and math.abs(want.k / self.cam.k - 1) > 0.002 then -- the view is still moving under the finger
+        self.ptr = toWorld(self, self.raw)
+        moved(self)
     end
-    local jawTo = if n == 11 or (self.goal == 12 and n == 10 and self.p > 0.35) then 0 elseif angTo == 0 then 1 else 0.12
-    self.jaw += (jawTo - self.jaw) * (1 - math.exp(-16 * dt))
-    if self.cutting and n == 9 then tryCut(self) end
 
     local leanTo = 0
-    if self.down and self.grab == 'poke' and self.start.y > 120 then
+    if self.down and self.grab == 'poke' and self.start.y > 120 and n ~= 7 then
         leanTo = B.clamp((self.ptr.x - self.start.x) * 0.35, -34, 34)
-    elseif n == 3 or n == 6 then
-        leanTo = -3 * k.hung -- the band pulls a little at the neck
+    elseif k.band == 'loop' then
+        leanTo = (k.loop.x - CX) * 0.05
+    elseif self.grab == 'coil' then
+        leanTo = (k.coil.x - CX) * 0.3
     end
-    B.step(k, leanTo, if self.swap > 0 then k.angle else s.turn * TAU * k.dir, dt)
+    B.step(k, leanTo, 0, dt)
 
     local calm = self.calm
-    if calm and calm.value and not self.down and self.auto == 0 and self.swap == 0 then
-        local still = math.abs(k.leanV) + math.abs(k.sloshV) + math.abs(k.squashV) + math.abs(k.curryW) + math.abs(self.v) < 0.02
-        if still and self.idle > 2 and self.at ~= 9 then return false end
+    if calm and calm.value and not self.down and self.auto == 0 and self.swap == 0 and not self.toward then
+        local still = math.abs(k.leanV) + math.abs(k.sloshV) + math.abs(k.squashV) + math.abs(self.spin) < 0.02
+        if still and self.idle > 2 then return false end
     end
     return true
 end
@@ -688,7 +734,6 @@ function init(self: Tie, context: Context): boolean
     if vm == nil then return true end
     self.step = vm:getNumber('step')
     self.goto = vm:getNumber('jumpTo')
-    self.note = vm:getNumber('note')
     self.calm = vm:getBoolean('calm')
     local go = self.goto
     if go then
@@ -701,16 +746,19 @@ function init(self: Tie, context: Context): boolean
 end
 
 return function(context: Context): Layout<Tie>
+    local o = Vector.xy(0, 0)
     return {
-        context = nil, step = nil, goto = nil, note = nil, calm = nil,
-        at = 0, from = B.copy(S[1]), to = B.copy(S[1]), p = 0, auto = 0, goal = -1,
-        shown = B.copy(S[1]), v = 0, push = 0, toward = false,
+        context = nil, step = nil, goto = nil, calm = nil,
+        at = 0, goal = -1, p = 0, auto = 0,
+        from = B.copy(S[1]), to = B.copy(S[1]), shown = B.copy(S[1]),
         swap = 0, swapTo = 0, slide = 0,
-        down = false, grab = '', start = Vector.xy(0, 0), last = Vector.xy(0, 0), ptr = Vector.xy(0, 0), off = Vector.xy(0, 0),
-        hand = 0, held = 0, finger = Vector.xy(372, 106), fingerOn = 0,
-        band = NAIL_B, bandV = 0, bandAt = 'nail',
-        scis = SCIS_HOME, scisA = math.pi / 2, scisW = 0, jaw = 0.12, cutting = false,
-        cutY = CUT, off2 = 0,
+        down = false, grab = '', start = o, last = o, ptr = o, off = o, raw = o,
+        over = false, coilV = 0,
+        orbit = 0, spin = 0, aim = 0, way = 1, toward = false,
+        band = TABLE, bandV = o, bandAt = 'neck',
+        l = { at = Vector.xy(CX, TOP + 108), way = LEFT, on = 0, stick = 0, job = '' },
+        r = { at = REST, way = 0, on = 0, stick = 0, job = '' },
+        cam = { k = 1.5, w = Vector.xy(CX, 80), s = Vector.xy(240, 190) },
         sack = B.new(), idle = 0,
         init = init, advance = advance, draw = draw,
         pointerDown = pointerDown, pointerMove = pointerMove, pointerUp = pointerUp, pointerExit = pointerExit,
